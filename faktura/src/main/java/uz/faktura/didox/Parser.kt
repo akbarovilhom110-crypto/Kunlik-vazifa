@@ -199,16 +199,36 @@ object Parser {
 
         // ---- Jadval qatorlari ----
         val body = toks.filter { cy(it.r) > tableTop && cy(it.r) < tableBottom }
+        // Qatorlarga ajratish: token qatorning o'rtacha balandligiga yaqin bo'lsa — o'sha qator (zanjir bo'lib qo'shilib ketmasligi uchun)
         val rows = mutableListOf<MutableList<Tok>>()
         for (t in body.sortedBy { cy(it.r) }) {
             val row = rows.lastOrNull()
-            if (row != null && row.any { vOverlap(it.r, t.r) }) row += t else rows += mutableListOf(t)
+            if (row != null) {
+                val mean = row.sumOf { cy(it.r) } / row.size
+                val h = row.sumOf { it.r.height() } / row.size
+                if (Math.abs(cy(t.r) - mean) < maxOf(h, t.r.height()) * 0.55) { row += t; continue }
+            }
+            rows += mutableListOf(t)
         }
-        for (r in rows) parseRow(r)?.let { d.rows += it }
+        // Nom ustunining o'ng chegarasi: o'lchov birligi ustunining o'rtacha joyi
+        val unitXs = rows.mapNotNull { r -> r.firstOrNull { it.src == 'T' && isUnit(it.text) }?.r?.left }.sorted()
+        val unitX = if (unitXs.size >= 2) unitXs[unitXs.size / 2] else null
+        val loose = mutableListOf<List<BigDecimal>>()
+        for (r in rows) {
+            val pr = parseRow(r, unitX)
+            if (pr != null) d.rows += pr
+            else {
+                // Nomsiz, lekin katta sonlar bor qator — "Jami" bo'lishi mumkin (qo'lda yozilgan jami)
+                val big = joinGroups(numericTokens(r).sortedBy { it.r.left }).mapNotNull { Money.amount(it.text) }
+                    .filter { it >= BigDecimal(1000) }
+                if (big.isNotEmpty() && d.rows.isNotEmpty()) loose += big
+            }
+        }
 
         // ---- Jami qatori ----
-        if (totalTok != null) {
-            val trow = toks.filter { cy(it.r) >= totalTok.r.top - totalTok.r.height() && cy(it.r) <= totalTok.r.bottom + totalTok.r.height() * 2 }
+        if (loose.isNotEmpty()) d.totals = loose.last()
+        if (d.totals.isEmpty() && totalTok != null) {
+            val trow = toks.filter { Math.abs(cy(it.r) - cy(totalTok.r)) < totalTok.r.height() * 1.2 }
             d.totals = joinGroups(numericTokens(trow).sortedBy { it.r.left })
                 .mapNotNull { Money.amount(it.text) }
                 .filter { it >= BigDecimal(100) }
@@ -233,7 +253,7 @@ object Parser {
         return tin
     }
 
-    private fun parseRow(row: List<Tok>): Row? {
+    private fun parseRow(row: List<Tok>, unitX: Int?): Row? {
         val words = row.filter { it.src == 'T' && hasLetter(it.text) }.sortedBy { it.r.left }
         var nums = joinGroups(numericTokens(row).sortedBy { it.r.left })
         // IKPU (17 xona) va shtrix-kod (13 xona) — alohida
@@ -242,7 +262,7 @@ object Parser {
         val unitTok = words.firstOrNull { isUnit(it.text) }
         // Nom: o'lchov birligidan yoki birinchi pul summasidan chapdagi so'zlar
         val firstMoney = nums.firstOrNull { (Money.amount(it.text) ?: BigDecimal.ZERO) >= BigDecimal(100) }
-        val nameEnd = unitTok?.r?.left ?: firstMoney?.r?.left ?: Int.MAX_VALUE
+        val nameEnd = unitTok?.r?.left ?: unitX ?: firstMoney?.r?.left ?: Int.MAX_VALUE
         val name = words.filter { it.r.right <= nameEnd + 5 && !isUnit(it.text) }
             .joinToString(" ") { it.text }
             .replace(Regex("^[^\\p{L}\\d]+"), "")
