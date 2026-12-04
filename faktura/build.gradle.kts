@@ -13,6 +13,8 @@ android {
         targetSdk = 35
         versionCode = 1
         versionName = "1.0"
+        // Faqat zamonaviy telefonlar (S26 Ultra va boshqalar) — APK hajmini ~3 baravar kichraytiradi
+        ndk { abiFilters += listOf("arm64-v8a") }
     }
 
     buildTypes {
