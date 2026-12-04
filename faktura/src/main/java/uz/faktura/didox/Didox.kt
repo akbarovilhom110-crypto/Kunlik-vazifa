@@ -112,6 +112,14 @@ class Didox(private val store: Store) {
 
     fun packages(code: String): Any? = authed("/v1/profile/${store.tin}/productClasses/check/${code.trim()}/ru")
 
+    /** Xaridor nomi va QQS holati (20 — faol). */
+    fun lookup(tin: String): Pair<String, Int?> {
+        val info = companyInfo(tin)
+        val name = pick(info, "name", "shortName", "fullName", "fullname", "shortname")
+        val st = pick(vatStatus(tin, false), "vatRegStatus", "VATRegStatus").ifEmpty { pick(info, "VATRegStatus", "vatRegStatus") }
+        return name to st.toIntOrNull()
+    }
+
     /** Login + profil: sozlamalarni tekshirish uchun. */
     fun check(): String {
         store.saveToken(null)

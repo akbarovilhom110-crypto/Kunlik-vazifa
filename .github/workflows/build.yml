@@ -19,6 +19,13 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.14.3'
+      - name: Tesseract til fayllari (rus, eng)
+        run: |
+          mkdir -p faktura/src/main/assets/tessdata
+          for l in rus eng; do
+            curl -fsSL -o faktura/src/main/assets/tessdata/$l.traineddata https://github.com/tesseract-ocr/tessdata_fast/raw/main/$l.traineddata
+          done
+          ls -la faktura/src/main/assets/tessdata
       - name: APK yig'ish
         run: |
           set -o pipefail
@@ -26,7 +33,7 @@ jobs:
       - name: Xatolarni ko'rsatish
         if: failure()
         run: |
-          grep -E "^e: |error:|What went wrong|Could not|> " build.log | head -40 | while IFS= read -r l; do echo "::error::$l"; done
+          grep -E "^e: |error:|What went wrong|Could not|^> |Duplicate|2 files found" build.log | head -60 | while IFS= read -r l; do echo "::error::$l"; done
       - name: APK nomlarini o'zgartirish
         run: |
           cp app/build/outputs/apk/debug/app-debug.apk KunlikVazifalar.apk

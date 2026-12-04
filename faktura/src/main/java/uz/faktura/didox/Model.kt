@@ -15,7 +15,7 @@ class Product(
     var name: String,
     var price: String,
     var unit: String = "кг",
-    var vatRate: String = "6",
+    var vatRate: String = "12",
     var ikpu: String = "",
     var ikpuName: String = "",
     var packageCode: String = "",
@@ -31,7 +31,7 @@ class Product(
     companion object {
         fun from(o: JSONObject) = Product(
             o.optString("name"), o.optString("price"), o.optString("unit", "кг"),
-            o.optString("vatRate", "6"), o.optString("ikpu"), o.optString("ikpuName"),
+            o.optString("vatRate", "12"), o.optString("ikpu"), o.optString("ikpuName"),
             o.optString("packageCode"), o.optString("packageName")
         )
     }
@@ -73,27 +73,65 @@ class Template(
 
 // ---------- Joriy faktura ----------
 
-class Line(val product: Product, var qty: String = "", var fromOcr: Boolean = false, var uncertain: Boolean = false)
+class Line(
+    val product: Product,
+    var qty: String = "",
+    var fromOcr: Boolean = false,
+    var uncertain: Boolean = false,
+    /** Fakturada yozilgan summalar (agar o'qilgan bo'lsa) — balansni tekshirish uchun */
+    var readSum: BigDecimal? = null,
+    var readVat: BigDecimal? = null,
+    var readTotal: BigDecimal? = null,
+    /** Shablondagi narx (farqni ko'rsatish uchun) */
+    var templatePrice: String? = null,
+    /** Shablonda yo'q, rasmdan yangi topilgan qator */
+    var isNew: Boolean = false
+)
 
 class Invoice(
-    val templateId: String,
+    var templateId: String?,
     var no: String,
     var date: String,
     var contractNo: String,
     var contractDate: String,
     var buyerTin: String,
     var origin: Int,
-    val lines: List<Line>,
+    val lines: MutableList<Line>,
     val photo: android.net.Uri?
-)
+) {
+    var buyerName: String = ""
+    var sellerTinRead: String = ""
+    var sellerName: String = ""
+    /** "Jami" qatoridan o'qilgan summalar */
+    var readTotals: List<BigDecimal> = emptyList()
+    /** OCR paytida qilingan tuzatishlar haqida eslatmalar */
+    val notes: MutableList<String> = mutableListOf()
+    var buyerVatStatus: Int? = null
+}
 
 // ---------- Hisob-kitob ----------
 
 object Money {
     fun num(s: String): BigDecimal? {
-        val t = s.trim().replace(" ", "").replace(' '.toString(), "").replace(',', '.')
+        val t = s.trim().replace(" ", "").replace(" ", "").replace(',', '.')
         if (t.isEmpty()) return null
         return t.toBigDecimalOrNull()
+    }
+
+    /** "7.101.250", "36 000", "1 976 000,50", "60,8" — barchasini songa aylantiradi. */
+    fun amount(raw: String): BigDecimal? {
+        var s = raw.trim().trimEnd('.', ',', ')', ']', '|').trimStart('(', '[', '|')
+            .replace(" ", " ")
+        if (s.isEmpty()) return null
+        val grouped = Regex("^\\d{1,3}([ .,]\\d{3})+([.,]\\d{1,2})?$")
+        if (grouped.matches(s)) {
+            val dec = Regex("[.,](\\d{1,2})$").find(s)
+            val intPart = if (dec != null) s.substring(0, dec.range.first) else s
+            val digits = intPart.filter { it.isDigit() }
+            return (digits + (dec?.let { "." + it.groupValues[1] } ?: "")).toBigDecimalOrNull()
+        }
+        s = s.replace(" ", "")
+        return num(s)
     }
 
     fun r2(x: BigDecimal): BigDecimal = x.setScale(2, RoundingMode.HALF_UP)
@@ -110,6 +148,18 @@ object Money {
         val sum = r2(q * p)
         val vat = r2(sum * rate / BigDecimal(100))
         return Row(q, p, rate, sum, vat)
+    }
+
+    class Totals(val sum: BigDecimal, val vat: BigDecimal, val rows: Int) {
+        val total: BigDecimal get() = sum + vat
+    }
+
+    fun totals(lines: List<Line>): Totals {
+        var s = BigDecimal.ZERO
+        var v = BigDecimal.ZERO
+        var n = 0
+        lines.forEach { l -> row(l)?.let { s += it.sum; v += it.vat; n++ } }
+        return Totals(s, v, n)
     }
 
     private val fmt = DecimalFormat("#,##0.##", DecimalFormatSymbols().apply {
@@ -157,6 +207,16 @@ class Store(ctx: Context) {
     var testServer: Boolean
         get() = p.getBoolean("test", false)
         set(v) = p.edit().putBoolean("test", v).apply()
+    var defaultVat: String
+        get() = p.getString("defaultVat", "12") ?: "12"
+        set(v) = p.edit().putString("defaultVat", v.trim()).apply()
+
+    fun didoxReady() = partnerToken.isNotBlank() && password.isNotBlank() && tin.isNotBlank()
+
+    // Tanlangan PFX kalit (ma'lumot uchun)
+    var keyJson: String
+        get() = p.getString("key", "") ?: ""
+        set(v) = p.edit().putString("key", v).apply()
 
     fun cachedToken(): String? {
         val t = p.getString("token", null) ?: return null
@@ -174,9 +234,12 @@ class Store(ctx: Context) {
     fun addHistory(o: JSONObject) {
         val a = JSONArray().put(o)
         val old = history()
-        for (i in 0 until minOf(old.length(), 49)) a.put(old.get(i))
+        for (i in 0 until minOf(old.length(), 199)) a.put(old.get(i))
         p.edit().putString("history", a.toString()).apply()
     }
+
+    /** Barcha ma'lum INN'lar: o'zimizniki + shablonlardagi xaridorlar (OCR xatosini tuzatish uchun). */
+    fun knownTins(): Set<String> = (templates().map { it.buyerTin } + tin).filter { it.length == 9 || it.length == 14 }.toSet()
 
     fun seedIfEmpty() {
         if (p.getBoolean("seeded", false)) return
@@ -196,7 +259,7 @@ class Store(ctx: Context) {
             "AF_Куры Бедро, вес**" to "33500",
             "AF_Куриное филе, вес**" to "40000",
             "Куриное филе Arzon, вес***" to "37000"
-        ).forEach { (n, pr) -> t.products.add(Product(n, pr)) }
+        ).forEach { (n, pr) -> t.products.add(Product(n, pr, vatRate = "6")) }
         upsert(t)
         p.edit().putBoolean("seeded", true).apply()
     }
