@@ -20,16 +20,26 @@ jobs:
         with:
           gradle-version: '8.14.3'
       - name: APK yig'ish
-        run: gradle assembleDebug --no-daemon
+        run: |
+          set -o pipefail
+          gradle assembleDebug --no-daemon 2>&1 | tee build.log
+      - name: Xatolarni ko'rsatish
+        if: failure()
+        run: |
+          grep -E "^e: |error:|What went wrong|Could not|> " build.log | head -40 | while IFS= read -r l; do echo "::error::$l"; done
+      - name: APK nomlarini o'zgartirish
+        run: |
+          cp app/build/outputs/apk/debug/app-debug.apk KunlikVazifalar.apk
+          cp faktura/build/outputs/apk/debug/faktura-debug.apk FakturaDidox.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: KunlikVazifalar-apk
-          path: app/build/outputs/apk/debug/*.apk
-      - name: APK nomini o'zgartirish
-        run: cp app/build/outputs/apk/debug/app-debug.apk KunlikVazifalar.apk
+          name: apk
+          path: '*.apk'
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: v1.0.${{ github.run_number }}
-          name: Kunlik vazifalar ${{ github.run_number }}
-          files: KunlikVazifalar.apk
+          name: Ilovalar ${{ github.run_number }}
+          files: |
+            KunlikVazifalar.apk
+            FakturaDidox.apk
           make_latest: true
