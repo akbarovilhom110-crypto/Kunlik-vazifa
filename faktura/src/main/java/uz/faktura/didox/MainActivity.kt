@@ -388,18 +388,15 @@ class MainActivity : Activity() {
                 if (uris.isNotEmpty()) { enqueue(uris); showQueue() }
             }
             REQ_KEYFILE -> {
-                val uri = data?.data ?: return
-                if (resultCode != RESULT_OK) return
-                runCatching {
-                    val dir = File(filesDir, "keys").apply { mkdirs() }
-                    var name = "kalit.pfx"
-                    contentResolver.query(uri, arrayOf(MediaStore.MediaColumns.DISPLAY_NAME), null, null, null)?.use {
-                        if (it.moveToFirst()) name = it.getString(0) ?: name
-                    }
-                    val f = File(dir, name)
-                    contentResolver.openInputStream(uri)?.use { inp -> f.outputStream().use { inp.copyTo(it) } }
-                    f
-                }.onSuccess { openKey(Keys.KeyFile(it)) }.onFailure { toast("Faylni o'qib bo'lmadi: ${it.message}") }
+                if (resultCode != RESULT_OK || data == null) return
+                val uris = mutableListOf<Uri>()
+                data.clipData?.let { c -> for (i in 0 until c.itemCount) uris += c.getItemAt(i).uri }
+                if (uris.isEmpty()) data.data?.let { uris += it }
+                val ok = uris.mapNotNull { u -> runCatching { Keys.importUri(this, u) }.getOrNull() }
+                if (ok.isEmpty()) { toast("Faylni o'qib bo'lmadi"); return }
+                toast("${ok.size} ta kalit ilovaga qo'shildi")
+                if (screen == "keys") showKeys()
+                if (ok.size == 1) openKey(Keys.KeyFile(ok[0]))
             }
         }
     }
@@ -1121,32 +1118,83 @@ class MainActivity : Activity() {
                     addView(text("${o.optString("org")}\nINN: ${o.optString("tin").ifBlank { "—" }} · JShShIR: ${o.optString("pinfl").ifBlank { "—" }}\nAmal qiladi: ${Keys.fmt(java.util.Date(o.optLong("validTo")))} gacha", 14f))
                 })
             }
-            addView(section("Topilgan kalitlar"))
+            addView(section("Telefondagi kalitlar (.pfx)"))
             if (!Keys.canScanAll()) {
-                addView(text("Kalitlarni o'zi topishi uchun ilovaga fayllarga kirish ruxsatini bering (bir marta).", 14f))
-                addView(btn("Ruxsat berish", true) {
-                    runCatching {
-                        startActivity(Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:$packageName")))
-                    }.onFailure { startActivity(Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION)) }
-                })
-            } else {
-                val keys = runCatching { Keys.scan() }.getOrDefault(emptyList())
-                if (keys.isEmpty()) addView(text("Telefonda .pfx fayl topilmadi.", 14f, alpha = 0.7f))
-                for (k in keys) addView(card {
-                    addView(text(k.name, 15f, true))
-                    addView(text("INN (fayl nomidan): ${k.tin.ifBlank { "—" }}\n${k.file.parent}", 13f, alpha = 0.7f))
-                    setOnClickListener { openKey(k) }
+                addView(card(0x22D97706) {
+                    addView(text("Yuklab olishlar papkasini ko'rish uchun ruxsat kerak", 15f, true))
+                    addView(text("«Ruxsat berish»ni bosing → ochilgan oynada «Faktura Didox» uchun «Barcha fayllarga kirishga ruxsat»ni yoqing → orqaga qayting. Kalitlar o'zi chiqadi.", 14f))
+                    addView(btn("Ruxsat berish", true) { requestAllFiles() })
                 })
             }
-            addView(btn("Faylni o'zim tanlayman") {
-                startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), REQ_KEYFILE)
+            val keys = runCatching { Keys.scan(this@MainActivity) }.getOrDefault(emptyList())
+            if (keys.isEmpty()) addView(text(if (Keys.canScanAll()) "Telefonda .pfx fayl topilmadi. Pastdagi «Yuklab olishlardan tanlash» tugmasi bilan faylni ko'rsating." else "Ruxsat berilgach, kalitlar shu yerda ko'rinadi.", 14f, alpha = 0.7f))
+            for (k in keys) addView(card {
+                addView(text(k.name, 15f, true))
+                addView(text("INN (fayl nomidan): ${k.tin.ifBlank { "—" }}\n${k.file.parent}", 13f, alpha = 0.7f))
+                setOnClickListener { openKey(k) }
             })
+            addView(btn("Yuklab olishlardan tanlash") { pickKeyFile() })
+            addView(btn("Tekshiruv: nima ko'rinyapti?") { diagnose() })
+        }
+    }
+
+    private fun requestAllFiles() {
+        runCatching {
+            startActivity(Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:$packageName")))
+        }.onFailure { runCatching { startActivity(Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION)) } }
+    }
+
+    /** Fayl tanlash oynasini to'g'ridan-to'g'ri Yuklab olishlar papkasida ochadi. */
+    private fun pickKeyFile() {
+        val i = Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*")
+            .putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
+            .putExtra(android.provider.DocumentsContract.EXTRA_INITIAL_URI,
+                Uri.parse("content://com.android.externalstorage.documents/document/primary%3ADownload"))
+        runCatching { startActivityForResult(i, REQ_KEYFILE) }.onFailure { toast("Fayl tanlash oynasi ochilmadi") }
+    }
+
+    /** Kalitlar va E-IMZO ulanishi bo'yicha to'liq hisobot. */
+    private fun diagnose() {
+        val d = busy("Tekshirilmoqda…")
+        net.execute {
+            val local = runCatching { Keys.report(this) }.getOrElse { "Fayllarni tekshirib bo'lmadi: ${it.message}\n" }
+            val ez = runCatching { EImzo.certificates() }.fold(
+                { l -> "E-IMZO ilovasi: ulandi, kalitlar: ${l.size}\n" + l.joinToString("") { "  • ${it.title()} (INN ${it.loginTin}, ${it.validTo.take(10)} gacha)\n" } },
+                { e -> "E-IMZO ilovasi: ULANMADI\n  ${e.message}\n" }
+            )
+            ui.post {
+                d.dismiss()
+                val text = local + "\n" + ez
+                AlertDialog.Builder(this).setTitle("Tekshiruv natijasi").setMessage(text)
+                    .setPositiveButton("Nusxalash") { _, _ -> copy("Tekshiruv", text) }
+                    .setNegativeButton("Yopish", null).show()
+            }
         }
     }
 
     private fun chooseEImzoKey(done: () -> Unit) {
-        work("E-IMZO ilovasiga ulanmoqda…\nE-IMZO so'rasa, ruxsat bering.", { EImzo.certificates() }) { list ->
-            if (list.isEmpty()) { alert("Kalit topilmadi", "E-IMZO ilovasida kalit yo'q. Kalitni E-IMZO ilovasiga qo'shing."); return@work }
+        val d = busy("E-IMZO ilovasiga ulanmoqda…\nE-IMZO so'rasa, ruxsat bering.")
+        net.execute {
+            val r = runCatching { EImzo.certificates() }
+            ui.post { d.dismiss(); onEImzoCerts(r, done) }
+        }
+    }
+
+    private fun onEImzoCerts(r: Result<List<EImzo.Cert>>, done: () -> Unit) {
+            val list = r.getOrNull()
+            if (list.isNullOrEmpty()) {
+                val why = r.exceptionOrNull()?.message ?: "E-IMZO ilovasi bu ilovaga kalit ko'rsatmadi (bo'sh ro'yxat)."
+                val local = runCatching { Keys.scan(this) }.getOrDefault(emptyList())
+                AlertDialog.Builder(this).setTitle("E-IMZO'dan kalit olinmadi")
+                    .setMessage(why + "\n\n" +
+                        (if (local.isNotEmpty()) "Telefonda ${local.size} ta .pfx kalit bor (${local.first().name}). Imzolash uchun u E-IMZO ilovasiga qo'shilgan va E-IMZO «localhost»ga ruxsat bergan bo'lishi kerak."
+                        else "Telefonda .pfx kalit ham topilmadi — «Kalitlar» bo'limida ruxsat bering yoki faylni tanlang.") +
+                        "\n\nE-IMZO ilovasida «Brauzer bilan ishlash» yoqilgan bo'lsin; «localhost» ruxsat so'rasa — ruxsat bering.")
+                    .setPositiveButton("Kalitlar bo'limi") { _, _ -> showKeys() }
+                    .setNeutralButton("Qayta urinish") { _, _ -> chooseEImzoKey(done) }
+                    .setNegativeButton("Yopish", null).show()
+                return
+            }
             AlertDialog.Builder(this).setTitle("Kalitni tanlang")
                 .setItems(list.map { "${it.title()}\n${it.org.uppercase()}\nINN ${it.loginTin} · ${it.validTo.take(10)} gacha" }.toTypedArray()) { _, i ->
                     val c = list[i]
@@ -1161,7 +1209,6 @@ class MainActivity : Activity() {
                     toast("Kalit tanlandi: ${c.title()}")
                     done()
                 }.show()
-        }
     }
 
     private fun parseEImzoDate(s: String): Long = runCatching {

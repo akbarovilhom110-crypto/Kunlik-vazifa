@@ -42,26 +42,79 @@ object Keys {
 
     fun canScanAll(): Boolean = Environment.isExternalStorageManager()
 
-    /** Downloads, DSKEYS va boshqa odatiy joylardan .pfx fayllarni qidiradi. */
-    fun scan(): List<KeyFile> {
-        val root = Environment.getExternalStorageDirectory()
+    /** Ilova ichiga nusxalangan kalitlar papkasi */
+    fun localDir(ctx: android.content.Context) = File(ctx.filesDir, "keys").apply { mkdirs() }
+
+    /** Yuklab olishlar (Download), DSKEYS va boshqa odatiy joylardan .pfx fayllarni qidiradi. */
+    fun scan(ctx: android.content.Context): List<KeyFile> {
         val found = linkedMapOf<String, KeyFile>()
-        val dirs = listOf(
-            File(root, Environment.DIRECTORY_DOWNLOADS), File(root, "DSKEYS"), File(root, "dskeys"),
-            File(root, Environment.DIRECTORY_DOCUMENTS), File(root, "E-IMZO"), File(root, "Telegram"),
-            File(root, "Android/media/org.telegram.messenger"), root
-        )
+        fun add(f: File) {
+            val n = f.name.lowercase()
+            if (f.isFile && (n.endsWith(".pfx") || n.endsWith(".p12")))
+                found.putIfAbsent(runCatching { f.canonicalPath }.getOrDefault(f.absolutePath), KeyFile(f))
+        }
         fun walk(d: File, depth: Int) {
-            if (depth > 5 || !d.isDirectory || d.name == "data" || d.name == "obb") return
+            if (depth > 6 || !d.isDirectory || d.name == "data" || d.name == "obb") return
             val list = d.listFiles() ?: return
-            for (f in list) {
-                if (f.isDirectory) walk(f, depth + 1)
-                else if (f.name.lowercase().endsWith(".pfx") || f.name.lowercase().endsWith(".p12"))
-                    found.putIfAbsent(f.canonicalPath, KeyFile(f))
+            for (f in list) if (f.isDirectory) walk(f, depth + 1) else add(f)
+        }
+        // 1) Ilova ichidagi nusxalar (ruxsatsiz ham ishlaydi)
+        walk(localDir(ctx), 0)
+        // 2) Telefon xotirasi (fayllarga kirish ruxsati bilan)
+        if (canScanAll()) {
+            val roots = mutableListOf(Environment.getExternalStorageDirectory())
+            ctx.getExternalFilesDirs(null).forEach { d ->
+                // SD-karta ildizi: /storage/XXXX-XXXX/Android/data/... → /storage/XXXX-XXXX
+                d?.absolutePath?.substringBefore("/Android/")?.let { r -> File(r).takeIf { it.isDirectory && it !in roots }?.let { roots += it } }
+            }
+            for (root in roots) {
+                listOf("Download", "Downloads", "download", "DSKEYS", "dskeys", "Documents", "E-IMZO", "Telegram",
+                    "Android/media/org.telegram.messenger", "Bluetooth").forEach { walk(File(root, it), 0) }
+                walk(root, 4) // ildizning o'zi va 2 qavat ichi
             }
         }
-        for (d in dirs) walk(d, if (d == root) 3 else 0)
+        // 3) MediaStore orqali (ba'zi telefonlarda Download fayllari shu yerda ko'rinadi)
+        runCatching {
+            val uri = android.provider.MediaStore.Files.getContentUri("external")
+            ctx.contentResolver.query(
+                uri, arrayOf(android.provider.MediaStore.MediaColumns.DATA),
+                "${android.provider.MediaStore.MediaColumns.DISPLAY_NAME} LIKE ? OR ${android.provider.MediaStore.MediaColumns.DISPLAY_NAME} LIKE ?",
+                arrayOf("%.pfx", "%.p12"), null
+            )?.use { c -> while (c.moveToNext()) c.getString(0)?.let { add(File(it)) } }
+        }
         return found.values.sortedByDescending { it.file.lastModified() }
+    }
+
+    /** Diagnostika: nima ko'rinyapti, nima yo'q. */
+    fun report(ctx: android.content.Context): String {
+        val sb = StringBuilder()
+        sb.append("Fayllarga kirish ruxsati: ").append(if (canScanAll()) "BOR" else "YO'Q").append("\n")
+        val dl = File(Environment.getExternalStorageDirectory(), "Download")
+        sb.append("Yuklab olishlar papkasi: ${dl.absolutePath}\n")
+        val names = runCatching { dl.listFiles()?.map { it.name } }.getOrNull()
+        if (names == null) sb.append("  — papka ichini o'qib bo'lmadi (ruxsat yo'q)\n")
+        else {
+            val pfx = names.filter { it.lowercase().endsWith(".pfx") || it.lowercase().endsWith(".p12") }
+            sb.append("  — ichida ${names.size} ta fayl, shundan .pfx: ${pfx.size}\n")
+            pfx.forEach { sb.append("    • $it\n") }
+        }
+        val all = scan(ctx)
+        sb.append("Ilova topgan kalitlar: ${all.size}\n")
+        all.forEach { sb.append("  • ${it.name}\n    ${it.file.parent}\n") }
+        return sb.toString()
+    }
+
+    /** Tanlangan faylni ilova ichiga nusxalaydi — keyin har doim ko'rinadi. */
+    fun importUri(ctx: android.content.Context, uri: android.net.Uri): File {
+        var name = "kalit.pfx"
+        ctx.contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
+            if (it.moveToFirst()) name = it.getString(0) ?: name
+        }
+        if (!name.lowercase().endsWith(".pfx") && !name.lowercase().endsWith(".p12")) name += ".pfx"
+        val f = File(localDir(ctx), name)
+        ctx.contentResolver.openInputStream(uri)?.use { inp -> f.outputStream().use { inp.copyTo(it) } }
+            ?: throw IllegalStateException("Faylni ochib bo'lmadi")
+        return f
     }
 
     private val OID_TIN = ASN1ObjectIdentifier("1.2.860.3.16.1.1")
