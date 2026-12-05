@@ -107,7 +107,11 @@ class Invoice(
     /** OCR paytida qilingan tuzatishlar haqida eslatmalar */
     val notes: MutableList<String> = mutableListOf()
     var buyerVatStatus: Int? = null
+    /** Avtomatik tuzatishlar: matn va qaytarish amali */
+    val fixes: MutableList<Fix> = mutableListOf()
 }
+
+class Fix(val text: String, val undo: (() -> Unit)?)
 
 // ---------- Hisob-kitob ----------
 
@@ -211,7 +215,27 @@ class Store(ctx: Context) {
         get() = p.getString("defaultVat", "12") ?: "12"
         set(v) = p.edit().putString("defaultVat", v.trim()).apply()
 
-    fun didoxReady() = partnerToken.isNotBlank() && password.isNotBlank() && tin.isNotBlank()
+    /** Didox'ga E-IMZO kalit bilan kirish (parolsiz) */
+    var loginByKey: Boolean
+        get() = p.getBoolean("loginByKey", false)
+        set(v) = p.edit().putBoolean("loginByKey", v).apply()
+    /** E-IMZO ilovasidagi tanlangan kalit seriya raqami va nomi */
+    var eimzoSerial: String
+        get() = p.getString("eimzoSerial", "") ?: ""
+        set(v) = p.edit().putString("eimzoSerial", v).apply()
+    var eimzoName: String
+        get() = p.getString("eimzoName", "") ?: ""
+        set(v) = p.edit().putString("eimzoName", v).apply()
+    var eimzoValidTo: String
+        get() = p.getString("eimzoValidTo", "") ?: ""
+        set(v) = p.edit().putString("eimzoValidTo", v).apply()
+    /** Yaratilgandan keyin darhol imzolash */
+    var autoSign: Boolean
+        get() = p.getBoolean("autoSign", false)
+        set(v) = p.edit().putBoolean("autoSign", v).apply()
+
+    fun didoxReady() = partnerToken.isNotBlank() && tin.isNotBlank() &&
+        (if (loginByKey) eimzoSerial.isNotBlank() else password.isNotBlank())
 
     // Tanlangan PFX kalit (ma'lumot uchun)
     var keyJson: String
@@ -235,6 +259,15 @@ class Store(ctx: Context) {
         val a = JSONArray().put(o)
         val old = history()
         for (i in 0 until minOf(old.length(), 199)) a.put(old.get(i))
+        p.edit().putString("history", a.toString()).apply()
+    }
+
+    fun markSigned(id: String) {
+        val a = history()
+        for (i in 0 until a.length()) {
+            val o = a.getJSONObject(i)
+            if (o.optString("id") == id) o.put("signed", true)
+        }
         p.edit().putString("history", a.toString()).apply()
     }
 

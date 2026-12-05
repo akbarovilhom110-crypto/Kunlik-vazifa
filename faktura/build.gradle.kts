@@ -11,8 +11,8 @@ android {
         applicationId = "uz.faktura.didox"
         minSdk = 28
         targetSdk = 35
-        versionCode = 2
-        versionName = "2.0"
+        versionCode = 3
+        versionName = "3.0"
         // Faqat zamonaviy telefonlar (S26 Ultra va boshqalar) — APK hajmini ~3 baravar kichraytiradi
         ndk { abiFilters += listOf("arm64-v8a") }
     }
@@ -64,4 +64,8 @@ dependencies {
     // PFX (E-IMZO) kalitidan sertifikat ma'lumotini o'qish
     implementation("org.bouncycastle:bcprov-jdk18on:1.78.1")
     implementation("org.bouncycastle:bcpkix-jdk18on:1.78.1")
+    // Telefondagi E-IMZO ilovasi bilan WebSocket aloqasi
+    implementation("com.squareup.okhttp3:okhttp:4.12.0")
+    // Ichki brauzerda sahifa yuklanishidan oldin E-IMZO ko'prigini ulash
+    implementation("androidx.webkit:webkit:1.12.1")
 }

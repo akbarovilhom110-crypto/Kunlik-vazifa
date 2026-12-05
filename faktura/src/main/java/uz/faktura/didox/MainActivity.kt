@@ -54,6 +54,7 @@ class MainActivity : Activity() {
         var inv: Invoice? = null
         var error: String? = null
         var draftId: String? = null
+        var signed = false
     }
 
     private val queue = mutableListOf<Item>()
@@ -82,7 +83,8 @@ class MainActivity : Activity() {
             3 to "Xizmat ko'rsatish",
             4 to "Ishtirok etmaydi"
         )
-        private const val HIPPO_URL = "https://edo.hippo.uz/"
+        private const val HIPPO_URL = "https://edi.hippo.uz/"
+        private const val DIDOX_URL = "https://didox.uz/"
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -108,7 +110,7 @@ class MainActivity : Activity() {
         when (screen) {
             "home" -> super.onBackPressed()
             "invoice" -> if (queue.size > 1) showQueue() else showHome()
-            "hippo" -> showInvoice()
+            "hippo" -> if (current?.inv != null) showInvoice() else showHome()
             "template" -> confirm("Saqlanmagan o'zgarishlar yo'qoladi. Chiqasizmi?") { showHome() }
             else -> showHome()
         }
@@ -303,16 +305,19 @@ class MainActivity : Activity() {
                 addView(section("Yaratilgan qoralamalar"))
                 for (i in 0 until minOf(h.length(), 15)) {
                     val o = h.getJSONObject(i)
-                    addView(card {
-                        addView(text("№ ${o.optString("no")} · ${o.optString("date")}", 16f, true))
+                    val signed = o.optBoolean("signed")
+                    addView(card(if (signed) 0x2215803D else 0x14808080) {
+                        addView(text("№ ${o.optString("no")} · ${o.optString("date")}" + if (signed) "  ✓ imzolangan" else "  · imzolanmagan", 16f, true))
                         addView(text("${o.optString("buyer")}\nJami: ${o.optString("total")} so'm", 14f, alpha = 0.75f))
+                        if (!signed && o.optString("id").isNotBlank()) setOnClickListener { signHistory(o.optString("id"), o.optString("no")) }
                     })
                 }
             }
             addView(section("Sozlamalar"))
             addView(btn("Didox sozlamalari") { showSettings() })
             addView(btn("E-IMZO kalitlari (PFX)") { showKeys() })
-            addView(btn("Hippo'ni ochish") { current = null; showHippo() })
+            addView(btn("Hippo'ni ochish (E-IMZO bilan kirish)") { current = null; showBrowser(HIPPO_URL) })
+            addView(btn("Didox saytini ochish (E-IMZO bilan kirish)") { current = null; showBrowser(DIDOX_URL) })
         }
     }
 
@@ -420,6 +425,7 @@ class MainActivity : Activity() {
                 val doc = Parser.parse(toks, known)
                 val t = Assemble.pickTemplate(doc, templates)
                 val inv = Assemble.build(doc, t, next.uri, defVat)
+                Autofix.run(inv)
                 if (toks.isEmpty()) inv.notes += "Rasmda matn topilmadi — rasmni yorug'roq joyda, tekis qilib qayta oling."
                 if (doc.rows.isEmpty()) inv.notes += "Jadval qatorlari o'qilmadi — mahsulotlarni qo'lda kiriting yoki shablonni tanlang."
                 if (t == null && doc.buyerTin.isNotEmpty()) inv.notes += "INN ${doc.buyerTin} uchun shablon yo'q — fakturani tekshirib, «Shablon sifatida saqlash»ni bosing."
@@ -475,7 +481,9 @@ class MainActivity : Activity() {
             }
             if (processing || queue.any { it.status == "Navbatda" }) addView(text("Rasmlar o'qilmoqda… har biri 5–15 soniya.", 14f, alpha = 0.7f))
             val ready = queue.filter { it.status == "Tayyor" && it.inv != null }
-            if (ready.isNotEmpty()) addView(btn("Tayyorlarini Didox'ga yuborish (${ready.size})", true) { sendAll(ready) })
+            if (ready.isNotEmpty()) addView(btn("Hammasidan Didox'da EHF yaratish (${ready.size})", true) { sendAll(ready) })
+            val unsigned = queue.filter { it.draftId != null && !it.signed }
+            if (unsigned.isNotEmpty()) addView(btn("Hammasini imzolash va yuborish (${unsigned.size})", true) { signItems(unsigned) })
             addView(btn("Yana rasm olish") { takePhoto() })
             addView(btn("Yana rasm tanlash") { pickGallery() })
             if (queue.isNotEmpty()) addView(btn("Navbatni tozalash") {
@@ -494,6 +502,18 @@ class MainActivity : Activity() {
         page("Faktura", true) {
             if (item.uri != Uri.EMPTY) addView(photoView(item.uri))
 
+            if (inv.fixes.isNotEmpty()) addView(card(0x2215803D) {
+                addView(text("Avtomatik tuzatildi (${inv.fixes.size})", 15f, true).apply { setTextColor(green) })
+                for (fx in inv.fixes.toList()) {
+                    addView(text("✔ " + fx.text, 14f))
+                    fx.undo?.let { u ->
+                        addView(text("Qaytarish", 13f, true, 0.7f).apply {
+                            setPadding(dp(18), 0, 0, dp(6))
+                            setOnClickListener { u(); inv.fixes.remove(fx); showInvoice() }
+                        })
+                    }
+                }
+            })
             val issuesBox = LinearLayout(this@MainActivity).apply { orientation = LinearLayout.VERTICAL }
             addView(issuesBox)
             fun renderIssues() {
@@ -574,8 +594,12 @@ class MainActivity : Activity() {
             recalc()
             renderIssues()
 
-            addView(btn("Didox'ga qoralama yuborish", true) { sendToDidox(item) })
-            addView(btn("Hippo'da yaratish (nusxa paneli bilan)") { showHippo() })
+            if (item.draftId != null && !item.signed)
+                addView(btn("Imzolash va xaridorga yuborish (E-IMZO)", true) { signItems(listOf(item)) })
+            if (item.signed) addView(text("Imzolangan va yuborilgan ✓", 16f, true).apply { setTextColor(green) })
+            if (item.draftId == null)
+                addView(btn(if (store.autoSign) "Didox'da yaratish va imzolash" else "Didox'ga qoralama yuborish", true) { sendToDidox(item) })
+            addView(btn("Hippo'da yaratish (E-IMZO bilan)") { showBrowser(HIPPO_URL) })
             addView(btn("Shablonga saqlash") { saveToTemplate(inv) })
             addView(btn("Matn sifatida ulashish") { share(inv) })
         }
@@ -645,11 +669,12 @@ class MainActivity : Activity() {
             .setPositiveButton(if (errs.isEmpty()) "Yaratish" else "Baribir yaratish") { _, _ ->
                 work("Didox'ga yuborilmoqda…", { Didox(store).createInvoiceDraft(inv) }) { (id, body) ->
                     afterSent(item, id, body)
+                    if (store.autoSign && id.isNotEmpty()) { signItems(listOf(item)); return@work }
                     AlertDialog.Builder(this)
                         .setTitle("Qoralama yaratildi")
                         .setMessage("Didox'da «Qoralamalar» bo'limida turibdi" + (if (id.isNotEmpty()) " (ID: $id)" else "") +
-                            ".\n\nTekshirib, Didox ilovasida E-IMZO kalitingiz bilan imzolang.")
-                        .setPositiveButton("Didox'ni ochish") { _, _ -> openDidox() }
+                            ".\n\nHozir E-IMZO kalitingiz bilan imzolab, xaridorga yuborasizmi?")
+                        .setPositiveButton("Imzolash") { _, _ -> signItems(listOf(item)) }
                         .setNegativeButton("Yopish") { _, _ -> if (queue.size > 1) showQueue() else showHome() }
                         .show()
                 }
@@ -692,9 +717,13 @@ class MainActivity : Activity() {
                     }
                     ui.post {
                         d.dismiss()
-                        val sent = ok.count { it.status == "Yuborildi" }
-                        alert("Natija", "Yuborildi: $sent / ${ok.size}.\nEndi Didox ilovasida qoralamalarni imzolang.")
+                        val sentItems = ok.filter { it.status == "Yuborildi" }
                         showQueue()
+                        if (sentItems.isEmpty()) alert("Natija", "Hech biri yuborilmadi — xatolarni ko'ring.")
+                        else AlertDialog.Builder(this@MainActivity).setTitle("Qoralamalar yaratildi: ${sentItems.size} / ${ok.size}")
+                            .setMessage("Endi hammasini E-IMZO kalit bilan imzolab, xaridorlarga yuborasizmi? Har bir imzoni E-IMZO ilovasida tasdiqlaysiz.")
+                            .setPositiveButton("Hammasini imzolash") { _, _ -> signItems(sentItems) }
+                            .setNegativeButton("Keyinroq", null).show()
                     }
                 }
             }.setNegativeButton("Bekor", null).show()
@@ -757,33 +786,177 @@ class MainActivity : Activity() {
         return sb.toString()
     }
 
-    // ================= Hippo =================
+    // ================= Imzolash =================
 
-    @SuppressLint("SetJavaScriptEnabled")
-    private fun showHippo() {
+    private fun needKey(): Boolean {
+        if (store.eimzoSerial.isNotBlank()) return true
+        AlertDialog.Builder(this).setMessage("Imzolash uchun Sozlamalarda E-IMZO ilovasidagi kalitni tanlang.")
+            .setPositiveButton("Sozlamalar") { _, _ -> showSettings() }.setNegativeButton("Bekor", null).show()
+        return false
+    }
+
+    /** Didox'dagi qoralamalarni E-IMZO kalit bilan birma-bir imzolaydi. */
+    private fun signItems(items: List<Item>) {
+        if (!needDidox() || !needKey()) return
+        val list = items.filter { it.draftId != null && !it.signed }
+        if (list.isEmpty()) return
+        val d = busy("Imzolanmoqda… 0/${list.size}\nE-IMZO ilovasida so'rovni tasdiqlang.")
+        net.execute {
+            val results = mutableListOf<String>()
+            for ((i, it) in list.withIndex()) {
+                ui.post { d.setMessage("Imzolanmoqda… ${i + 1}/${list.size}\nE-IMZO ilovasida so'rovni tasdiqlang.") }
+                val r = runCatching { Didox(store).signDocument(it.draftId!!) }
+                ui.post {
+                    r.onSuccess { msg ->
+                        it.signed = true; it.status = "Imzolandi"
+                        store.markSigned(it.draftId!!)
+                        results += "№ ${it.inv?.no}: $msg"
+                    }.onFailure { e ->
+                        it.error = e.message
+                        results += "№ ${it.inv?.no}: XATO — ${e.message}"
+                    }
+                }
+                // E-IMZO xato bersa (ulanmasa) — qolganlarini sinamaymiz
+                if (r.exceptionOrNull() is EImzoError) break
+            }
+            ui.post {
+                d.dismiss()
+                alert("Imzolash natijasi", results.joinToString("\n\n"))
+                if (screen == "invoice") showInvoice() else if (screen == "queue") showQueue() else showHome()
+            }
+        }
+    }
+
+    /** Tarixdagi (oldin yaratilgan) qoralamani imzolash. */
+    private fun signHistory(id: String, no: String) {
+        if (!needDidox() || !needKey()) return
+        confirm("№ $no qoralamasini E-IMZO bilan imzolab, xaridorga yuborasizmi?") {
+            work("Imzolanmoqda… E-IMZO ilovasida tasdiqlang.", { Didox(store).signDocument(id) }) { msg ->
+                store.markSigned(id); alert("Natija", msg); showHome()
+            }
+        }
+    }
+
+    // ================= Ichki brauzer (Hippo, Didox) E-IMZO bilan =================
+
+    @Volatile private var browserHost: String = ""
+
+    /** Sayt sahifasidagi E-IMZO so'rovlarini (wss://127.0.0.1:64443) telefondagi E-IMZO ilovasiga uzatadi. */
+    inner class EImzoBridge(private val web: WebView) {
+        private val socks = java.util.concurrent.ConcurrentHashMap<Int, okhttp3.WebSocket>()
+        private val seq = java.util.concurrent.atomic.AtomicInteger()
+
+        private fun allowed(): Boolean = listOf("hippo.uz", "didox.uz", "e-imzo.uz", "soliq.uz", "my.soliq.uz")
+            .any { browserHost == it || browserHost.endsWith(".$it") }
+
+        private fun emit(id: Int, type: String, data: String?) {
+            ui.post {
+                web.evaluateJavascript("window.__eimzoEvt && window.__eimzoEvt($id,'$type',${JSONObject.quote(data ?: "")})", null)
+            }
+        }
+
+        @android.webkit.JavascriptInterface
+        fun open(url: String, origin: String): Int {
+            val id = seq.incrementAndGet()
+            if (!allowed() || !Regex("^wss?://(127\\.0\\.0\\.1|localhost)(:\\d+)?/.*").matches(url)) {
+                emit(id, "error", null); emit(id, "close", null); return id
+            }
+            val req = okhttp3.Request.Builder().url(url).header("Origin", origin).build()
+            socks[id] = EImzo.client.newWebSocket(req, object : okhttp3.WebSocketListener() {
+                override fun onOpen(webSocket: okhttp3.WebSocket, response: okhttp3.Response) = emit(id, "open", null)
+                override fun onMessage(webSocket: okhttp3.WebSocket, text: String) = emit(id, "message", text)
+                override fun onFailure(webSocket: okhttp3.WebSocket, t: Throwable, response: okhttp3.Response?) {
+                    socks.remove(id); emit(id, "error", null); emit(id, "close", null)
+                }
+                override fun onClosing(webSocket: okhttp3.WebSocket, code: Int, reason: String) { webSocket.close(1000, null) }
+                override fun onClosed(webSocket: okhttp3.WebSocket, code: Int, reason: String) {
+                    socks.remove(id); emit(id, "close", null)
+                }
+            })
+            return id
+        }
+
+        @android.webkit.JavascriptInterface
+        fun send(id: Int, data: String) { socks[id]?.send(data) }
+
+        @android.webkit.JavascriptInterface
+        fun close(id: Int) { socks.remove(id)?.close(1000, null) }
+    }
+
+    private val SHIM = """
+        (function(){ if(window.__eimzoShim||!window.EImzoBridge) return; window.__eimzoShim=1;
+          var Native=window.WebSocket, socks={};
+          var re=/^wss?:\/\/(127\.0\.0\.1|localhost)(:\d+)?\//;
+          function F(url,proto){ if(!re.test(url)) return proto===undefined? new Native(url): new Native(url,proto);
+            this.url=url; this.readyState=0; this.protocol=''; this.extensions=''; this.bufferedAmount=0; this.binaryType='blob';
+            this.onopen=this.onmessage=this.onclose=this.onerror=null; this._l={};
+            this.id=EImzoBridge.open(url, location.origin); socks[this.id]=this; }
+          F.prototype.send=function(d){ EImzoBridge.send(this.id, String(d)); };
+          F.prototype.close=function(){ this.readyState=2; EImzoBridge.close(this.id); };
+          F.prototype.addEventListener=function(t,f){ (this._l[t]=this._l[t]||[]).push(f); };
+          F.prototype.removeEventListener=function(t,f){ var a=this._l[t]||[], i=a.indexOf(f); if(i>=0)a.splice(i,1); };
+          F.prototype._emit=function(t,e){ var h=this['on'+t]; try{ if(h) h.call(this,e); }catch(x){ console.error(x); }
+            (this._l[t]||[]).slice().forEach(function(f){ try{ f.call(this,e); }catch(x){ console.error(x); } },this); };
+          F.CONNECTING=F.prototype.CONNECTING=0; F.OPEN=F.prototype.OPEN=1; F.CLOSING=F.prototype.CLOSING=2; F.CLOSED=F.prototype.CLOSED=3;
+          window.__eimzoEvt=function(id,type,data){ var s=socks[id]; if(!s) return;
+            if(type==='open'){ s.readyState=1; s._emit('open',{type:'open',target:s}); }
+            else if(type==='message'){ s._emit('message',{type:'message',data:data,target:s}); }
+            else if(type==='error'){ s._emit('error',{type:'error',target:s}); }
+            else if(type==='close'){ if(s.readyState===3) return; s.readyState=3; s._emit('close',{type:'close',code:1000,reason:'',wasClean:true,target:s}); delete socks[id]; } };
+          window.WebSocket=F; })();
+    """.trimIndent()
+
+    @SuppressLint("SetJavaScriptEnabled", "JavascriptInterface")
+    private fun showBrowser(url: String) {
         screen = "hippo"
         val inv = current?.inv
         val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; fitsSystemWindows = true }
-        root.addView(bar("Hippo EDO", true), LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
-        val web = WebView(this).apply {
-            settings.javaScriptEnabled = true
-            settings.domStorageEnabled = true
-            settings.loadWithOverviewMode = true
-            settings.useWideViewPort = true
-            settings.builtInZoomControls = true
-            settings.displayZoomControls = false
-            webViewClient = WebViewClient()
-            webChromeClient = WebChromeClient()
+        val title = if (url.contains("hippo")) "Hippo EDO" else "Didox"
+        root.addView(bar(title, true), LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
+        val web = WebView(this)
+        web.settings.apply {
+            javaScriptEnabled = true
+            domStorageEnabled = true
+            loadWithOverviewMode = true
+            useWideViewPort = true
+            builtInZoomControls = true
+            displayZoomControls = false
+            setSupportMultipleWindows(false)
         }
+        web.addJavascriptInterface(EImzoBridge(web), "EImzoBridge")
+        if (androidx.webkit.WebViewFeature.isFeatureSupported(androidx.webkit.WebViewFeature.DOCUMENT_START_SCRIPT)) {
+            androidx.webkit.WebViewCompat.addDocumentStartJavaScript(
+                web, SHIM, setOf("https://*.hippo.uz", "https://hippo.uz", "https://*.didox.uz", "https://didox.uz", "https://*.e-imzo.uz", "https://*.soliq.uz")
+            )
+        }
+        web.webViewClient = object : WebViewClient() {
+            override fun onPageStarted(view: WebView, u: String?, favicon: Bitmap?) {
+                browserHost = runCatching { Uri.parse(u).host ?: "" }.getOrDefault("")
+                view.evaluateJavascript(SHIM, null)
+            }
+            override fun onPageFinished(view: WebView, u: String?) {
+                browserHost = runCatching { Uri.parse(u).host ?: "" }.getOrDefault("")
+                view.evaluateJavascript(SHIM, null)
+            }
+        }
+        web.webChromeClient = WebChromeClient()
         CookieManager.getInstance().setAcceptCookie(true)
         CookieManager.getInstance().setAcceptThirdPartyCookies(web, true)
         root.addView(web, LinearLayout.LayoutParams(MATCH_PARENT, 0, if (inv != null) 0.62f else 1f))
+
+        val tools = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(dp(8), 0, dp(8), 0) }
+        tools.addView(btn("Chrome'da ochish") {
+            runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(web.url ?: url))) }
+        }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+        tools.addView(btn("Yangilash") { web.reload() }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+        root.addView(tools)
+
         if (inv != null) {
             val panel = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 setPadding(dp(12), dp(6), dp(12), dp(12))
             }
-            panel.addView(text("Bosing — nusxalanadi, keyin Hippo maydoniga bosib turib «Qo'yish»ni tanlang:", 13f, alpha = 0.7f))
+            panel.addView(text("Bosing — nusxalanadi, keyin sayt maydoniga bosib turib «Qo'yish»ni tanlang:", 13f, alpha = 0.7f))
             fun chip(label: String, value: String) {
                 if (value.isBlank()) return
                 panel.addView(text("$label: $value", 15f).apply {
@@ -814,7 +987,7 @@ class MainActivity : Activity() {
             }, LinearLayout.LayoutParams(MATCH_PARENT, 0, 0.38f))
         }
         setContentView(root)
-        web.loadUrl(HIPPO_URL)
+        web.loadUrl(url)
     }
 
     // ================= Shablon tahriri =================
@@ -931,7 +1104,14 @@ class MainActivity : Activity() {
             addView(text("Ilova telefondagi .pfx kalitlarni (Yuklab olishlar, DSKEYS va boshqa papkalar) o'zi topadi va sertifikat ma'lumotini ko'rsatadi: egasi, INN, amal qilish muddati. Kalit telefonda qoladi, hech qayerga yuborilmaydi.", 14f, alpha = 0.8f))
             addView(card(0x22D97706) {
                 addView(text("Imzolash haqida", 15f, true))
-                addView(text("E-IMZO kalitlari O'z DSt 1092 milliy algoritmida ishlaydi — imzoni faqat E-IMZO va operator ilovalari (Didox, Hippo) qo'ya oladi. Shu sababli bu ilova qoralamani tayyorlaydi, imzoni esa Didox/Hippo ilovasida shu kalit bilan qo'yasiz.", 14f))
+                addView(text("Imzoni telefondagi E-IMZO ilovasi qo'yadi (O'z DSt 1092 algoritmi faqat unda bor). Bu ilova unga so'rov yuboradi, siz har bir imzoni E-IMZO oynasida tasdiqlaysiz. Quyidagi .pfx fayllar ro'yxati faqat ma'lumot uchun.", 14f))
+            })
+            addView(section("E-IMZO ilovasidagi kalit"))
+            addView(card(if (store.eimzoSerial.isNotBlank()) 0x2215803D else 0x14808080) {
+                addView(text(store.eimzoName.ifBlank { "Tanlanmagan" }, 16f, true))
+                if (store.eimzoSerial.isNotBlank()) addView(text("Amal qiladi: ${store.eimzoValidTo}", 13f, alpha = 0.7f))
+                addView(text("Shu kalit bilan Didox'ga kirasiz va fakturalarni imzolaysiz. Kalit va parol E-IMZO ilovasida qoladi.", 13f, alpha = 0.7f))
+                addView(btn("E-IMZO ilovasidan tanlash", true) { chooseEImzoKey { showKeys() } })
             })
             store.keyJson.takeIf { it.isNotBlank() }?.let { js ->
                 val o = JSONObject(js)
@@ -963,6 +1143,30 @@ class MainActivity : Activity() {
             })
         }
     }
+
+    private fun chooseEImzoKey(done: () -> Unit) {
+        work("E-IMZO ilovasiga ulanmoqda…\nE-IMZO so'rasa, ruxsat bering.", { EImzo.certificates() }) { list ->
+            if (list.isEmpty()) { alert("Kalit topilmadi", "E-IMZO ilovasida kalit yo'q. Kalitni E-IMZO ilovasiga qo'shing."); return@work }
+            AlertDialog.Builder(this).setTitle("Kalitni tanlang")
+                .setItems(list.map { "${it.title()}\n${it.org.uppercase()}\nINN ${it.loginTin} · ${it.validTo.take(10)} gacha" }.toTypedArray()) { _, i ->
+                    val c = list[i]
+                    store.eimzoSerial = c.serial
+                    store.eimzoName = c.title() + (if (c.org.isNotBlank()) " — " + c.org.uppercase() else "")
+                    store.eimzoValidTo = c.validTo
+                    if (c.loginTin.isNotBlank()) store.tin = c.loginTin
+                    store.keyJson = JSONObject().put("cn", c.title()).put("org", c.org.uppercase()).put("tin", c.tin).put("pinfl", c.pinfl)
+                        .put("validTo", parseEImzoDate(c.validTo)).toString()
+                    store.loginByKey = true
+                    store.saveToken(null)
+                    toast("Kalit tanlandi: ${c.title()}")
+                    done()
+                }.show()
+        }
+    }
+
+    private fun parseEImzoDate(s: String): Long = runCatching {
+        java.text.SimpleDateFormat("yyyy.MM.dd HH:mm:ss", java.util.Locale.US).parse(s.trim())?.time ?: 0L
+    }.getOrDefault(0L)
 
     private fun openKey(k: Keys.KeyFile) {
         val e = EditText(this).apply {
@@ -1009,10 +1213,32 @@ class MainActivity : Activity() {
     private fun showSettings() {
         screen = "settings"
         page("Didox sozlamalari", true) {
-            addView(text("Ilova Didox'ga faqat qoralama yaratadi. Imzolash va yuborish Didox ilovasi yoki didox.uz'da E-IMZO bilan qilinadi.", 14f, alpha = 0.8f))
+            addView(text("Ilova Didox'da EHF yaratadi va telefondagi E-IMZO ilovasi orqali imzolab, xaridorga yuboradi.", 14f, alpha = 0.8f))
             addView(labeled("Partner-token", input("Didox akkaunt-menejeridan olinadi", store.partnerToken) { store.partnerToken = it }))
             addView(text("Token Didox akkaunt-menejeri orqali beriladi: Telegram t.me/Didox_account", 13f, alpha = 0.65f))
             addView(labeled("Korxona INN (sotuvchi)", input("9 xonali INN", store.tin, true) { store.tin = it }))
+
+            addView(section("E-IMZO kalit (telefondagi E-IMZO ilovasi)"))
+            addView(card(if (store.eimzoSerial.isNotBlank()) 0x2215803D else 0x14808080) {
+                addView(text(store.eimzoName.ifBlank { "Kalit tanlanmagan" }, 16f, true))
+                if (store.eimzoSerial.isNotBlank()) addView(text("Seriya: ${store.eimzoSerial}\nAmal qiladi: ${store.eimzoValidTo}", 13f, alpha = 0.7f))
+                addView(btn("E-IMZO ilovasidan kalitni tanlash") { chooseEImzoKey { showSettings() } })
+            })
+            addView(text("Telefondagi E-IMZO ilovasida «Brauzer bilan ishlash» yoqilgan bo'lishi kerak. Birinchi ulanishda E-IMZO «localhost» uchun ruxsat so'raydi — ruxsat bering.", 13f, alpha = 0.65f))
+            addView(labeled("Didox'ga kirish usuli", text(if (store.loginByKey) "E-IMZO kalit bilan (parolsiz)" else "Parol bilan", 17f).apply {
+                setPadding(0, dp(10), 0, dp(10))
+                setOnClickListener {
+                    AlertDialog.Builder(this@MainActivity)
+                        .setItems(arrayOf("E-IMZO kalit bilan (parolsiz)", "Parol bilan")) { _, i ->
+                            store.loginByKey = i == 0; store.saveToken(null); showSettings()
+                        }.show()
+                }
+            }))
+            addView(labeled("Yaratilgandan keyin darhol imzolash", text(if (store.autoSign) "Ha — yaratish bilan birga imzolanadi" else "Yo'q — avval qoralama, keyin imzolash", 17f).apply {
+                setPadding(0, dp(10), 0, dp(10))
+                setOnClickListener { store.autoSign = !store.autoSign; showSettings() }
+            }))
+            addView(section("Parol bilan kirish (ixtiyoriy)"))
             addView(labeled("Didox akkaunt paroli", input("didox.uz → Profil → Akkaunt", store.password) { store.password = it }.apply {
                 inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
             }))
@@ -1031,7 +1257,8 @@ class MainActivity : Activity() {
                 work("Didox'ga ulanmoqda…", { Didox(store).check() }) { alert("Ulandi", it) }
             })
             addView(section("Hippo"))
-            addView(text("Hippo ochiq API bermaydi, shuning uchun ilova Hippo saytini ichida ochadi va faktura ma'lumotlarini bir bosishda nusxalanadigan panelda ko'rsatadi. Hippo'dan API hujjati olsangiz, to'g'ridan-to'g'ri ulash mumkin.", 13f, alpha = 0.7f))
+            addView(text("Hippo (edi.hippo.uz) ilova ichidagi brauzerda ochiladi va telefondagi E-IMZO ilovasini ko'radi — kalit bilan kirasiz va imzolaysiz. Faktura ma'lumotlari pastdagi panelda bir bosishda nusxalanadi.", 13f, alpha = 0.7f))
+            addView(btn("Hippo'ni ochish") { current = null; showBrowser(HIPPO_URL) })
         }
     }
 }

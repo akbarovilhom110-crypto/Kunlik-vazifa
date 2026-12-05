@@ -68,9 +68,11 @@ class Didox(private val store: Store) {
 
     // ---------- Kirish ----------
 
-    private fun login(): String {
+    private fun login(): String = if (store.loginByKey) loginByKey() else loginByPassword()
+
+    private fun loginByPassword(): String {
         if (store.tin.isBlank() || store.password.isBlank())
-            throw DidoxError("Sozlamalarda INN va Didox parolini kiriting")
+            throw DidoxError("Sozlamalarda INN va Didox parolini kiriting (yoki E-IMZO kalit bilan kirishni tanlang)")
         val r = call(
             "POST", "/v1/auth/${store.tin}/password/ru",
             JSONObject().put("password", store.password).toString()
@@ -79,6 +81,53 @@ class Didox(private val store: Store) {
         if (t.isEmpty()) throw DidoxError("Didox token qaytarmadi: ${r.toString().take(300)}")
         store.saveToken(t)
         return t
+    }
+
+    /** E-IMZO kalit bilan kirish: INN imzolanadi → vaqt tamg'asi → token. Parol kerak emas. */
+    private fun loginByKey(): String {
+        val cert = EImzo.find(store.eimzoSerial)
+        val tin = store.tin.ifBlank { cert.loginTin }
+        val data = android.util.Base64.encodeToString(tin.toByteArray(), android.util.Base64.NO_WRAP)
+        val signature = stamp(EImzo.sign(cert, data), null)
+        val r = call("POST", "/v1/auth/$tin/token/ru", JSONObject().put("signature", signature).toString())
+        val t = pick(r, "token", "user_key", "userKey")
+        if (t.isEmpty()) throw DidoxError("Didox kalit bilan kirishga token qaytarmadi: ${r.toString().take(300)}")
+        store.saveToken(t)
+        return t
+    }
+
+    /** PKCS7 imzoga Didox orqali vaqt tamg'asi qo'shadi (soliq tizimi talab qiladi). */
+    private fun stamp(signed: Pair<String, String>, userKey: String?): String {
+        val r = call(
+            "POST", "/v1/dsvs/timestamp",
+            JSONObject().put("pkcs7", signed.first).put("signatureHex", signed.second).toString(), userKey
+        )
+        val t = pick(r, "timeStampTokenB64")
+        if (t.isEmpty()) throw DidoxError("Vaqt tamg'asi qo'yilmadi: ${r.toString().take(300)}")
+        return t
+    }
+
+    /** Didox'dagi chiquvchi qoralamani E-IMZO kalit bilan imzolab, xaridorga yuboradi. */
+    fun signDocument(id: String): String {
+        if (id.isBlank()) throw DidoxError("Hujjat ID'si yo'q")
+        val doc = authed("/v1/documents/$id?owner=1")
+        val data = (doc as? JSONObject)?.optJSONObject("data")
+        val json = data?.opt("json") ?: throw DidoxError(
+            "Bu hujjatda imzolanadigan ma'lumot yo'q — u allaqachon imzolangan yoki qoralama emas."
+        )
+        val text = (if (json is String) json else json.toString()).replace("\\/", "/")
+        val b64 = android.util.Base64.encodeToString(text.toByteArray(Charsets.UTF_8), android.util.Base64.NO_WRAP)
+        val cert = EImzo.find(store.eimzoSerial)
+        val signature = stamp(EImzo.sign(cert, b64), token())
+        val r = try {
+            authed("/v1/documents/$id/sign", "POST", JSONObject().put("signature", signature).toString())
+        } catch (e: DidoxError) {
+            if (e.message?.contains("Оферта", true) == true)
+                throw DidoxError("Didox ofertasi imzolanmagan. didox.uz saytiga bir marta kirib, ofertani imzolang, keyin qayta urinib ko'ring.")
+            throw e
+        }
+        val warn = pick(r, "warningDetails")
+        return if (warn.isNotEmpty()) "Imzolandi. Soliq ogohlantirishi: $warn" else "Imzolandi va xaridorga yuborildi."
     }
 
     private fun token(): String = store.cachedToken() ?: login()
