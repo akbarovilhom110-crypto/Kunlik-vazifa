@@ -35,7 +35,7 @@ for d in OLD:
     d['sec'] = 'Asosiy duolar'
 
 # ---------- Ovoz qismlari ----------
-FATIH = {"url": "file:src_audio/salatul_fatih.mp3", "who": "Siz yuborgan video yozuvi"}
+FATIH = {"url": "file:src_audio/salatul_fatih.mp3", "who": "Siz yuborgan video (oxirgi qismi)"}
 AUDIO = {
     'Janoza namozida o‘qiladigan duo': [('*', {"h": 157})],
     'Salotul-Fotih (Fotih salovoti)': [('*', FATIH)],
