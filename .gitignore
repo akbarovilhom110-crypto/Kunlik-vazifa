@@ -4,3 +4,4 @@ local.properties
 *.iml
 .idea/
 faktura/src/main/assets/tessdata/
+duolar/src/main/assets/audio/

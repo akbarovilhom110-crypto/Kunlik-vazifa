@@ -16,3 +16,4 @@ dependencyResolutionManagement {
 rootProject.name = "KunlikVazifalar"
 include(":app")
 include(":faktura")
+include(":duolar")
