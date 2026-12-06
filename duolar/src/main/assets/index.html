@@ -339,6 +339,8 @@ function setIcon(){ $('pIco').innerHTML = playing ? '<path d="M6 5h12v14H6z"/>' 
 function setRep(){ $('repT').textContent = playing && rep !== 1 ? `${Math.min(repDone + 1, rep || Infinity)}/${rep || '∞'}` : (rep ? rep + '×' : '∞'); $('rep').classList.toggle('on', rep !== 1); }
 function setAuto(){ $('autoT').textContent = {off:'Bitta', next:'Avto', loop:'Aylana'}[auto]; $('auto').classList.toggle('on', auto !== 'off'); }
 function setSpd(){ $('spdT').textContent = spd + '×'; $('spd').classList.toggle('on', spd !== 1); }
+// Qo'ng'iroq kelganda yoki naushnik uzilganda — to'xtatamiz
+window.__interrupt = (why) => { if(!playing) return; stop(); toast(why === 'noisy' ? 'Naushnik uzildi — to‘xtatildi' : 'Qo‘ng‘iroq — o‘qish to‘xtatildi'); };
 async function keepAwake(on){ if(AB && AB.keepAwake) return AB.keepAwake(on); }
 
 /* ---------- Telefon ovozi tanlash ---------- */

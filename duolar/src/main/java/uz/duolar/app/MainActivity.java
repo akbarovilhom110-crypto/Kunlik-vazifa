@@ -1,7 +1,14 @@
 package uz.duolar.app;
 
 import android.app.Activity;
+import android.content.BroadcastReceiver;
+import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
+import android.media.AudioAttributes;
+import android.media.AudioFocusRequest;
+import android.media.AudioManager;
+import android.os.Build;
 import android.net.Uri;
 import android.os.Bundle;
 import android.speech.tts.TextToSpeech;
@@ -32,6 +39,53 @@ public class MainActivity extends Activity {
     private int utterSeq = 0;
     private ValueCallback<Uri[]> fileCallback;
     private static final int FILE_REQ = 7;
+
+    /* ---- Qo'ng'iroq / boshqa ovoz kelganda avtomatik to'xtash ---- */
+    private AudioManager am;
+    private AudioFocusRequest focusReq;
+    private boolean haveFocus = false;
+    private final AudioManager.OnAudioFocusChangeListener focusListener = change -> {
+        if (change == AudioManager.AUDIOFOCUS_LOSS || change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT) {
+            // kiruvchi/chiquvchi qo'ng'iroq, budilnik, boshqa ilova ovozi
+            interrupt("call");
+        }
+    };
+    private final BroadcastReceiver noisy = new BroadcastReceiver() {
+        @Override public void onReceive(Context c, Intent i) { interrupt("noisy"); } // naushnik uzildi
+    };
+    private boolean noisyReg = false;
+
+    private void interrupt(String why) {
+        runOnUiThread(() -> {
+            if (tts != null) tts.stop();
+            js("window.__interrupt&&window.__interrupt('" + why + "')");
+            releaseFocus();
+        });
+    }
+    private void requestFocus() {
+        if (am == null) am = (AudioManager) getSystemService(AUDIO_SERVICE);
+        if (haveFocus || am == null) return;
+        int r;
+        if (Build.VERSION.SDK_INT >= 26) {
+            focusReq = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
+                .setAudioAttributes(new AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
+                .setOnAudioFocusChangeListener(focusListener).setWillPauseWhenDucked(true).build();
+            r = am.requestAudioFocus(focusReq);
+        } else {
+            r = am.requestAudioFocus(focusListener, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN);
+        }
+        haveFocus = r == AudioManager.AUDIOFOCUS_REQUEST_GRANTED;
+        if (!noisyReg) { registerReceiver(noisy, new IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY)); noisyReg = true; }
+    }
+    private void releaseFocus() {
+        if (am != null && haveFocus) {
+            if (Build.VERSION.SDK_INT >= 26 && focusReq != null) am.abandonAudioFocusRequest(focusReq);
+            else am.abandonAudioFocus(focusListener);
+        }
+        haveFocus = false;
+        if (noisyReg) { try { unregisterReceiver(noisy); } catch (Exception ignored) {} noisyReg = false; }
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -134,8 +188,8 @@ public class MainActivity extends Activity {
         }
         @JavascriptInterface public void keepAwake(final boolean on) {
             runOnUiThread(() -> {
-                if (on) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-                else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                if (on) { getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); requestFocus(); }
+                else { getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); releaseFocus(); }
             });
         }
         @JavascriptInterface public void openTtsSettings() {
@@ -167,6 +221,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        releaseFocus();
         if (tts != null) { tts.stop(); tts.shutdown(); }
         web.destroy();
         super.onDestroy();
