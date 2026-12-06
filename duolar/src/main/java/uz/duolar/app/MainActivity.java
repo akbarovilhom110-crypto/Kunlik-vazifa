@@ -5,8 +5,6 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
-import android.media.AudioAttributes;
-import android.media.AudioFocusRequest;
 import android.media.AudioManager;
 import android.os.Build;
 import android.net.Uri;
@@ -40,14 +38,22 @@ public class MainActivity extends Activity {
     private ValueCallback<Uri[]> fileCallback;
     private static final int FILE_REQ = 7;
 
-    /* ---- Qo'ng'iroq / boshqa ovoz kelganda avtomatik to'xtash ---- */
+    /* ---- Qo'ng'iroq kelganda avtomatik to'xtash ----
+       Audio focus ishlatilmaydi: WebView'ning o'z ovozi focusni olib qo'yib, ijroni darhol to'xtatardi.
+       Buning o'rniga telefon audio rejimi kuzatiladi (ruxsat talab qilmaydi):
+       RINGTONE — qo'ng'iroq chalinmoqda, IN_CALL — oddiy suhbat, IN_COMMUNICATION — Telegram/WhatsApp suhbati. */
     private AudioManager am;
-    private AudioFocusRequest focusReq;
-    private boolean haveFocus = false;
-    private final AudioManager.OnAudioFocusChangeListener focusListener = change -> {
-        if (change == AudioManager.AUDIOFOCUS_LOSS || change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT) {
-            // kiruvchi/chiquvchi qo'ng'iroq, budilnik, boshqa ilova ovozi
-            interrupt("call");
+    private final android.os.Handler watch = new android.os.Handler(android.os.Looper.getMainLooper());
+    private boolean watching = false;
+    private final Runnable modeCheck = new Runnable() {
+        @Override public void run() {
+            if (!watching) return;
+            int m = am != null ? am.getMode() : AudioManager.MODE_NORMAL;
+            if (m == AudioManager.MODE_RINGTONE || m == AudioManager.MODE_IN_CALL || m == AudioManager.MODE_IN_COMMUNICATION) {
+                interrupt("call");
+                return;
+            }
+            watch.postDelayed(this, 400);
         }
     };
     private final BroadcastReceiver noisy = new BroadcastReceiver() {
@@ -57,33 +63,22 @@ public class MainActivity extends Activity {
 
     private void interrupt(String why) {
         runOnUiThread(() -> {
+            if (!watching) return;
+            stopWatch();
             if (tts != null) tts.stop();
             js("window.__interrupt&&window.__interrupt('" + why + "')");
-            releaseFocus();
         });
     }
-    private void requestFocus() {
+    private void startWatch() {
         if (am == null) am = (AudioManager) getSystemService(AUDIO_SERVICE);
-        if (haveFocus || am == null) return;
-        int r;
-        if (Build.VERSION.SDK_INT >= 26) {
-            focusReq = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
-                .setAudioAttributes(new AudioAttributes.Builder()
-                    .setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
-                .setOnAudioFocusChangeListener(focusListener).setWillPauseWhenDucked(true).build();
-            r = am.requestAudioFocus(focusReq);
-        } else {
-            r = am.requestAudioFocus(focusListener, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN);
-        }
-        haveFocus = r == AudioManager.AUDIOFOCUS_REQUEST_GRANTED;
+        if (watching) return;
+        watching = true;
+        watch.postDelayed(modeCheck, 400);
         if (!noisyReg) { registerReceiver(noisy, new IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY)); noisyReg = true; }
     }
-    private void releaseFocus() {
-        if (am != null && haveFocus) {
-            if (Build.VERSION.SDK_INT >= 26 && focusReq != null) am.abandonAudioFocusRequest(focusReq);
-            else am.abandonAudioFocus(focusListener);
-        }
-        haveFocus = false;
+    private void stopWatch() {
+        watching = false;
+        watch.removeCallbacks(modeCheck);
         if (noisyReg) { try { unregisterReceiver(noisy); } catch (Exception ignored) {} noisyReg = false; }
     }
 
@@ -188,8 +183,8 @@ public class MainActivity extends Activity {
         }
         @JavascriptInterface public void keepAwake(final boolean on) {
             runOnUiThread(() -> {
-                if (on) { getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); requestFocus(); }
-                else { getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); releaseFocus(); }
+                if (on) { getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); startWatch(); }
+                else { getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); stopWatch(); }
             });
         }
         @JavascriptInterface public void openTtsSettings() {
@@ -221,7 +216,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
-        releaseFocus();
+        stopWatch();
         if (tts != null) { tts.stop(); tts.shutdown(); }
         web.destroy();
         super.onDestroy();
