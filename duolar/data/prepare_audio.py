@@ -61,21 +61,33 @@ def norm(x):
 def toks(ar):
     return re.findall(r'\S+', ar)
 
-def map_times(ours, src_words, src_times):
-    """ours: bizning so'zlar; src_words/src_times: manba so'zlari va (start,end). Natija: har bir so'zimizga vaqt yoki None."""
-    a = [norm(w) for w in ours]
-    b = [norm(w) for w in src_words]
+def map_times(ours, src_words, src_times, with_idx=False):
+    """ours: bizning so'zlar; src_words/src_times: manba so'zlari va (start,end).
+    Natija: har bir so'zimizga vaqt yoki None. Faqat eng katta yaxlit moslik olinadi
+    (uzun duoning bir qismi bo'lsa, boshqa joydagi tasodifiy o'xshashliklar tashlanadi)."""
+    key = lambda w: (lambda n: n[1:] if len(n) >= 4 and n[0] in 'وف' else n)(norm(w))  # «va/fa» qo'shimchasi farq qilmasin
+    a = [key(w) for w in ours]
+    b = [key(w) for w in src_words]
     sm = difflib.SequenceMatcher(None, a, b, autojunk=False)
-    res = [None] * len(ours)
+    pairs = []
     for blk in sm.get_matching_blocks():
-        for k in range(blk.size):
-            res[blk.a + k] = src_times[blk.b + k]
-    # bitta so'z farqli yozilgan bo'lsa (masalan imlo) — qo'shni bloklar orasini to'ldirish
+        for k in range(blk.size): pairs.append((blk.a + k, blk.b + k))
     for tag, i1, i2, j1, j2 in sm.get_opcodes():
         if tag == 'replace' and (i2 - i1) == (j2 - j1):
-            for k in range(i2 - i1):
-                if res[i1 + k] is None: res[i1 + k] = src_times[j1 + k]
-    return res
+            for k in range(i2 - i1): pairs.append((i1 + k, j1 + k))
+    pairs.sort()
+    # yaxlit klasterlar: manbada ketma-ket (oralig'i <= 4 so'z) kelgan juftlar
+    clusters, cur = [], []
+    for pr in pairs:
+        if cur and (pr[1] - cur[-1][1] > 4 or pr[1] <= cur[-1][1]):
+            clusters.append(cur); cur = []
+        cur.append(pr)
+    if cur: clusters.append(cur)
+    best = max(clusters, key=len) if clusters else []
+    res = [None] * len(ours); idx = [None] * len(ours)
+    for i, j in best:
+        res[i] = src_times[j]; idx[i] = j
+    return (res, idx) if with_idx else res
 
 def interpolate(times):
     """None bo'lgan so'zlarga qo'shnilari orasidan taxminiy vaqt beradi."""
@@ -174,7 +186,7 @@ def quran_part(ours, key, out_base):
                 aw, at = align(path, ' '.join(w['text_uthmani'] for w in ws))
                 times = map_times(texts, aw, at)
             mapped = map_times(ours, texts, times)
-            s, e, rel = clip_from(ours, mapped)
+            s, e, rel = clip_from(ours, mapped, pad_a=0.06, pad_b=0.45)
             dst = f'{out_base}_{rk}.mp3'
             cut(path, os.path.join(AUD, dst), s, e)
             files[rk] = {"src": 'audio/' + dst, "t": rel, "who": name}
@@ -193,11 +205,23 @@ def clean_hisn(t):
     t = re.sub(r'\s*\.\s*', ' ', t)
     return ' '.join(t.split())
 
+def duration(path):
+    r = subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', path],
+                       capture_output=True, text=True)
+    try: return float(r.stdout.strip())
+    except Exception: return None
+
 def single_part(ours, url, text_for_align, out_base, who):
     path = download(url, os.path.join(TMP, re.sub(r'\W+', '_', url)[-80:] + '.mp3'))
     aw, at = align(path, text_for_align)
-    mapped = map_times(ours, aw, at)
-    s, e, rel = clip_from(ours, mapped)
+    mapped, idx = map_times(ours, aw, at, with_idx=True)
+    s, e, rel = clip_from(ours, mapped, pad_a=0.12, pad_b=0.7)
+    js = [j for j in idx if j is not None]
+    # duo yozuvning boshidan/oxirigacha bo'lsa — o'sha tomonni kesmaymiz (so'nggi bo'g'in yo'qolmasin)
+    if js and min(js) <= 0:
+        rel = [[round(t[0] + s, 2), round(t[1] + s, 2)] if t else None for t in rel]; s = 0.0
+    if js and max(js) >= len(aw) - 1:
+        e = (duration(path) or e) + 0.01
     dst = f'{out_base}.mp3'
     cut(path, os.path.join(AUD, dst), s, e)
     return {"x": {"src": 'audio/' + dst, "t": rel, "who": who}}
