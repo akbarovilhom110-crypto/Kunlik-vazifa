@@ -27,8 +27,9 @@ jobs:
       - name: Kutubxonalar
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
-          pip install -q torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -q torch torchaudio --index-url https://download.pytorch.org/whl/cpu
           pip install -q stable-ts
+          python -c "import torch, torchaudio, stable_whisper; print(torch.__version__, torchaudio.__version__)"
           git clone -q --depth 1 https://github.com/mohamed-yahia-mahmoud/azaan-hisn /tmp/azaan-hisn
       - name: Whisper modeli keshi
         uses: actions/cache@v4

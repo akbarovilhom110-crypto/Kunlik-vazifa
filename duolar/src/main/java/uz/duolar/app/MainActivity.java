@@ -82,6 +82,10 @@ public class MainActivity extends Activity {
                     if (id.equals("u" + utterSeq)) js("window.__ttsDone&&window.__ttsDone()");
                 }
                 @Override public void onError(String id) { onDone(id); }
+                // Telefon ovozi qaysi so'zni o'qiyotgani (so'zni rangli belgilash uchun)
+                @Override public void onRangeStart(String id, int start, int end, int frame) {
+                    if (id.equals("u" + utterSeq)) js("window.__ttsRange&&window.__ttsRange(" + start + "," + end + ")");
+                }
             });
             ttsReady = true;
             if (pendingText != null) { doSpeak(pendingText, pendingRate); pendingText = null; }

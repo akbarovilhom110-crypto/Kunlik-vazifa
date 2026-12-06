@@ -32,7 +32,7 @@ def log(*a):
 def get(url, binary=False, tries=4):
     for i in range(tries):
         try:
-            req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0 duolar-app'})
+            req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/124 Mobile Safari/537.36', 'Accept': '*/*', 'Referer': url.split('/wp-content')[0] + '/'})
             with urllib.request.urlopen(req, timeout=60) as r:
                 data = r.read()
             return data if binary else json.loads(data.decode('utf-8'))
@@ -135,6 +135,9 @@ def verse_words(key):
     if key in _verse_cache: return _verse_cache[key]
     d = get(f'https://api.quran.com/api/v4/verses/by_key/{key}?words=true&word_fields=text_uthmani,text_imlaei&fields=text_uthmani')
     ws = [w for w in d['verse']['words']]
+    for w in ws:  # to'xtash belgilari (ۛ ۚ ...) so'z ichida bo'shliq bilan kelishi mumkin — so'zga qo'shamiz
+        for k in ('text_uthmani', 'text_imlaei'):
+            if w.get(k): w[k] = w[k].replace(' ', '')
     _verse_cache[key] = ws
     return ws
 
