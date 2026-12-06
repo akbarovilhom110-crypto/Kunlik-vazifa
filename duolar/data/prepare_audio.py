@@ -222,7 +222,10 @@ def duration(path):
     except Exception: return None
 
 def single_part(ours, url, text_for_align, out_base, who):
-    path = download(url, os.path.join(TMP, re.sub(r'\W+', '_', url)[-80:] + '.mp3'))
+    if url.startswith('file:'):  # repoda saqlangan yozuv (foydalanuvchi yuborgan)
+        path = os.path.join(os.path.dirname(os.path.abspath(__file__)), url[5:])
+    else:
+        path = download(url, os.path.join(TMP, re.sub(r'\W+', '_', url)[-80:] + '.mp3'))
     aw, at = align(path, text_for_align)
     mapped, idx = map_times(ours, aw, at, with_idx=True)
     s, e, rel = clip_from(ours, mapped, pad_a=0.12, pad_b=0.7)
