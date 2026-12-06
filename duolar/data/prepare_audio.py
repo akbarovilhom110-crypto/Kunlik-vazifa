@@ -217,9 +217,7 @@ def single_part(ours, url, text_for_align, out_base, who):
     mapped, idx = map_times(ours, aw, at, with_idx=True)
     s, e, rel = clip_from(ours, mapped, pad_a=0.12, pad_b=0.7)
     js = [j for j in idx if j is not None]
-    # duo yozuvning boshidan/oxirigacha bo'lsa — o'sha tomonni kesmaymiz (so'nggi bo'g'in yo'qolmasin)
-    if js and min(js) <= 0:
-        rel = [[round(t[0] + s, 2), round(t[1] + s, 2)] if t else None for t in rel]; s = 0.0
+    # boshidagi kirish so'zlari kesiladi; duo yozuv oxirigacha bo'lsa — oxirini kesmaymiz (so'nggi bo'g'in yo'qolmasin)
     if js and max(js) >= len(aw) - 1:
         e = (duration(path) or e) + 0.01
     dst = f'{out_base}.mp3'
