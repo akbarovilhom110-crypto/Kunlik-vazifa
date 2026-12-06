@@ -26,24 +26,6 @@ jobs:
             curl -fsSL -o faktura/src/main/assets/tessdata/$l.traineddata https://github.com/tesseract-ocr/tessdata_fast/raw/main/$l.traineddata
           done
           ls -la faktura/src/main/assets/tessdata
-      - name: Duolar uchun qori ovozlari
-        run: |
-          A=duolar/src/main/assets/audio; mkdir -p $A
-          for n in 157 182 111 55 5 107 65; do
-            curl -fsSL --retry 3 -o $A/h$n.mp3 https://www.hisnmuslim.com/audio/ar/$n.mp3 \
-              || curl -fsSL --retry 3 -o $A/h$n.mp3 http://www.hisnmuslim.com/audio/ar/$n.mp3 \
-              || { rm -f $A/h$n.mp3; echo "::warning::Hisn $n yuklanmadi"; }
-          done
-          for e in ar.alafasy ar.husary ar.minshawi ar.abdulbasitmurattal; do
-            for q in 2702 39 3276; do
-              ok=0
-              for br in 128 192 64 32; do
-                if curl -fsSL --retry 2 -o $A/q_${e}_$q.mp3 https://cdn.islamic.network/quran/audio/$br/$e/$q.mp3; then ok=1; break; fi
-              done
-              [ $ok = 1 ] || { rm -f $A/q_${e}_$q.mp3; echo "::warning::$e $q yuklanmadi"; }
-            done
-          done
-          ls -la $A
       - name: APK yig'ish
         run: |
           set -o pipefail

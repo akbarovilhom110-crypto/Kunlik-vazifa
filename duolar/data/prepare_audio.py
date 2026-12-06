@@ -1,0 +1,256 @@
+# -*- coding: utf-8 -*-
+"""GitHub Actions'da ishlaydi: base.json bo'yicha ovozlarni yuklaydi, so'z vaqtlarini aniqlaydi,
+faqat duo qismini kesadi va ilova uchun assets/duas.json + assets/audio/*.mp3 yozadi.
+
+Manbalar:
+  Qur'on — api.quran.com (oyat audiosi + so'z segmentlari), verses.quran.com
+  Hisnul Muslim — hisnmuslim.com audio, matni azaan-hisn (hisnmuslim API formatida)
+  Boshqa — to'g'ridan-to'g'ri mp3
+So'z vaqtlari: quran.com segmentlari; bo'lmasa stable-ts majburiy moslash (Whisper).
+"""
+import difflib, glob, json, os, re, subprocess, sys, time, traceback
+import urllib.request
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # duolar/
+ASSETS = os.path.join(ROOT, 'src', 'main', 'assets')
+AUD = os.path.join(ASSETS, 'audio')
+TMP = '/tmp/duolar_audio'
+HISN_DIR = os.environ.get('HISN_DIR', '/tmp/azaan-hisn')
+os.makedirs(AUD, exist_ok=True); os.makedirs(TMP, exist_ok=True)
+
+RECITERS = [  # quran.com recitation id, kalit, nom
+    (7, 'alafasy', 'Mishari Alafasiy'),
+    (6, 'husary', 'Mahmud Xalil Husariy'),
+    (9, 'minshawi', 'Muhammad Siddiq Minshoviy'),
+    (2, 'abdulbasit', 'Abdulbosit Abdussamad'),
+]
+REPORT = []
+
+def log(*a):
+    s = ' '.join(str(x) for x in a); print(s, flush=True); REPORT.append(s)
+
+def get(url, binary=False, tries=4):
+    for i in range(tries):
+        try:
+            req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0 duolar-app'})
+            with urllib.request.urlopen(req, timeout=60) as r:
+                data = r.read()
+            return data if binary else json.loads(data.decode('utf-8'))
+        except Exception as e:
+            if i == tries - 1: raise
+            time.sleep(2 + 3 * i)
+
+def download(url, path):
+    if os.path.exists(path) and os.path.getsize(path) > 2000: return path
+    try:
+        data = get(url, binary=True)
+    except Exception:
+        if url.startswith('https://'): data = get('http://' + url[8:], binary=True)
+        else: raise
+    if len(data) < 2000: raise RuntimeError('fayl juda kichik: ' + url)
+    open(path, 'wb').write(data)
+    return path
+
+# ---------- Matnni solishtirish ----------
+def norm(x):
+    x = re.sub(r'[ً-ٰٟـۖ-ࣰۭ-ࣿ]', '', x)
+    for a, b in (('أ','ا'),('إ','ا'),('آ','ا'),('ٱ','ا'),('ى','ي'),('ة','ه'),('ؤ','و'),('ئ','ي'),('ء',''),('ٰ','')):
+        x = x.replace(a, b)
+    return re.sub(r'[^ء-ي]', '', x)
+
+def toks(ar):
+    return re.findall(r'\S+', ar)
+
+def map_times(ours, src_words, src_times):
+    """ours: bizning so'zlar; src_words/src_times: manba so'zlari va (start,end). Natija: har bir so'zimizga vaqt yoki None."""
+    a = [norm(w) for w in ours]
+    b = [norm(w) for w in src_words]
+    sm = difflib.SequenceMatcher(None, a, b, autojunk=False)
+    res = [None] * len(ours)
+    for blk in sm.get_matching_blocks():
+        for k in range(blk.size):
+            res[blk.a + k] = src_times[blk.b + k]
+    # bitta so'z farqli yozilgan bo'lsa (masalan imlo) — qo'shni bloklar orasini to'ldirish
+    for tag, i1, i2, j1, j2 in sm.get_opcodes():
+        if tag == 'replace' and (i2 - i1) == (j2 - j1):
+            for k in range(i2 - i1):
+                if res[i1 + k] is None: res[i1 + k] = src_times[j1 + k]
+    return res
+
+def interpolate(times):
+    """None bo'lgan so'zlarga qo'shnilari orasidan taxminiy vaqt beradi."""
+    n = len(times); out = list(times)
+    idx = [i for i, t in enumerate(times) if t]
+    if not idx: return out
+    for i in range(n):
+        if out[i]: continue
+        prev = max([j for j in idx if j < i], default=None)
+        nxt = min([j for j in idx if j > i], default=None)
+        if prev is not None and nxt is not None:
+            s, e = times[prev][1], times[nxt][0]
+            cnt = nxt - prev - 1; k = i - prev
+            step = max(0.0, (e - s)) / (cnt + 1)
+            out[i] = (s + step * (k - 1) + step * 0.1, s + step * k)
+    return out
+
+# ---------- stable-ts (Whisper) bilan majburiy moslash ----------
+_model = None
+def align(path, text):
+    global _model
+    import stable_whisper
+    if _model is None:
+        _model = stable_whisper.load_model(os.environ.get('WHISPER_MODEL', 'small'), device='cpu')
+    try:
+        res = _model.align(path, text, language='ar', original_split=False)
+    except TypeError:
+        res = _model.align(path, text, language='ar')
+    words, times = [], []
+    for seg in res.segments:
+        for w in seg.words:
+            ww = w.word.strip()
+            if not ww: continue
+            words.append(ww); times.append((float(w.start), float(w.end)))
+    return words, times
+
+def cut(src, dst, start, end):
+    start = max(0.0, start); dur = max(0.2, end - start)
+    subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-ss', f'{start:.3f}', '-t', f'{dur:.3f}', '-i', src,
+                    '-ac', '1', '-b:a', '64k', '-af', 'afade=t=in:d=0.03,areverse,afade=t=in:d=0.12,areverse', dst], check=True)
+
+def clip_from(ours, mapped, pad_a=0.08, pad_b=0.25):
+    """Moslangan vaqtlardan kesish oralig'i va so'zlarning nisbiy vaqtlari."""
+    full = interpolate(mapped)
+    have = [t for t in full if t]
+    if not have or sum(1 for t in mapped if t) < max(1, int(0.5 * len(ours))):
+        raise RuntimeError(f'moslik kam: {sum(1 for t in mapped if t)}/{len(ours)}')
+    s = min(t[0] for t in have) - pad_a
+    e = max(t[1] for t in have) + pad_b
+    s = max(0.0, s)
+    rel = [[round(t[0] - s, 2), round(t[1] - s, 2)] if t else None for t in full]
+    return s, e, rel
+
+# ---------- Qur'on ----------
+_verse_cache = {}
+def verse_words(key):
+    if key in _verse_cache: return _verse_cache[key]
+    d = get(f'https://api.quran.com/api/v4/verses/by_key/{key}?words=true&word_fields=text_uthmani,text_imlaei&fields=text_uthmani')
+    ws = [w for w in d['verse']['words']]
+    _verse_cache[key] = ws
+    return ws
+
+def verse_audio(rid, key):
+    d = get(f'https://api.quran.com/api/v4/recitations/{rid}/by_ayah/{key}?fields=segments')
+    af = d['audio_files'][0]
+    url = af['url']
+    if url.startswith('//'): url = 'https:' + url
+    elif not url.startswith('http'): url = 'https://verses.quran.com/' + url.lstrip('/')
+    segs = af.get('segments') or []
+    path = download(url, os.path.join(TMP, f'q{rid}_{key.replace(":", "_")}.mp3'))
+    return path, segs
+
+def seg_times(segs, words):
+    """quran.com segmentlari: [pos, start_ms, end_ms] yoki [idx, pos, start, end] → so'z pozitsiyasi bo'yicha vaqt."""
+    by = {}
+    for s in segs:
+        if len(s) >= 4: pos, a, b = s[1], s[2], s[3]
+        elif len(s) == 3: pos, a, b = s
+        else: continue
+        by[int(pos)] = (a / 1000.0, b / 1000.0)
+    return [by.get(int(w['position'])) for w in words]
+
+def quran_part(ours, key, out_base):
+    """Bizning so'zlarimizga mos keladigan oyat bo'lagini har bir qori uchun kesadi."""
+    ws = [w for w in verse_words(key) if w.get('char_type_name') == 'word']
+    texts = [w.get('text_imlaei') or w['text_uthmani'] for w in ws]
+    files = {}
+    for rid, rk, name in RECITERS:
+        try:
+            path, segs = verse_audio(rid, key)
+            times = seg_times(segs, ws) if segs else []
+            if not times or sum(1 for t in times if t) < len(ws) * 0.6:
+                aw, at = align(path, ' '.join(w['text_uthmani'] for w in ws))
+                times = map_times(texts, aw, at)
+            mapped = map_times(ours, texts, times)
+            s, e, rel = clip_from(ours, mapped)
+            dst = f'{out_base}_{rk}.mp3'
+            cut(path, os.path.join(AUD, dst), s, e)
+            files[rk] = {"src": 'audio/' + dst, "t": rel, "who": name}
+        except Exception as ex:
+            log(f'   ! {key} {name}: {ex}')
+    return files
+
+# ---------- Hisnul Muslim ----------
+HISN = {}
+for f in glob.glob(os.path.join(HISN_DIR, 'bn', '[0-9]*.json')):
+    for k, v in json.load(open(f, encoding='utf-8')).items():
+        for d in v: HISN[int(d['ID'])] = d
+
+def clean_hisn(t):
+    t = re.sub(r'[()\[\]«»{}"“”]', ' ', t)
+    t = re.sub(r'\s*\.\s*', ' ', t)
+    return ' '.join(t.split())
+
+def single_part(ours, url, text_for_align, out_base, who):
+    path = download(url, os.path.join(TMP, re.sub(r'\W+', '_', url)[-80:] + '.mp3'))
+    aw, at = align(path, text_for_align)
+    mapped = map_times(ours, aw, at)
+    s, e, rel = clip_from(ours, mapped)
+    dst = f'{out_base}.mp3'
+    cut(path, os.path.join(AUD, dst), s, e)
+    return {"x": {"src": 'audio/' + dst, "t": rel, "who": who}}
+
+# ---------- Asosiy ----------
+def main():
+    base = json.load(open(os.path.join(ROOT, 'data', 'base.json'), encoding='utf-8'))
+    for f in glob.glob(os.path.join(AUD, '*.mp3')): os.remove(f)
+    out = []
+    for e in base:
+        log(f"#{e['id']} {e['title']}")
+        if e.get('quran'):
+            # Butun oyatlar: matn quran.com'dan, har oyat — alohida qism
+            words_all, parts = [], []
+            for a, b in e['quran']:
+                ch, v1 = map(int, a.split(':')); _, v2 = map(int, b.split(':'))
+                for v in range(v1, v2 + 1):
+                    key = f'{ch}:{v}'
+                    ws = verse_words(key)
+                    w0 = len(words_all)
+                    spoken = [w for w in ws if w.get('char_type_name') == 'word']
+                    words_all += [w['text_uthmani'] for w in spoken]
+                    w1 = len(words_all) - 1
+                    words_all.append('﴿' + str(v) + '﴾')  # oyat raqami (o'qilmaydi)
+                    files = quran_part([w.get('text_imlaei') or w['text_uthmani'] for w in spoken], key, f"d{e['id']}_{v}")
+                    parts.append({"w": [w0, w1], "files": files} if files else {"w": [w0, w1]})
+            e['ar'] = ' '.join(words_all)
+            e['parts'] = parts
+            e.pop('quran', None)
+            out.append(e); continue
+        ours_all = toks(e['ar'])
+        new_parts = []
+        for pi, p in enumerate(e['parts']):
+            src = p.get('src'); w0, w1 = p['w']
+            ours = ours_all[w0:w1 + 1]
+            np = {"w": [w0, w1]}
+            try:
+                if src and 'q' in src:
+                    files = quran_part(ours, src['q'], f"d{e['id']}_{pi}")
+                    if files: np['files'] = files
+                elif src and 'h' in src:
+                    h = HISN[int(src['h'])]
+                    np['files'] = single_part(ours, h['AUDIO'], clean_hisn(h['ARABIC_TEXT']), f"d{e['id']}_{pi}", '«Hisnul Muslim» yozuvi')
+                elif src and 'url' in src:
+                    np['files'] = single_part(ours, src['url'], ' '.join(ours), f"d{e['id']}_{pi}", src.get('who', ''))
+            except Exception as ex:
+                log(f'   ! qism {pi}: {ex}')
+                traceback.print_exc()
+            if src and 'files' not in np: log(f'   → qism {pi} TTS bilan o‘qiladi')
+            new_parts.append(np)
+        e['parts'] = new_parts
+        out.append(e)
+    json.dump(out, open(os.path.join(ASSETS, 'duas.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+    have = sum(1 for e in out if any(p.get('files') for p in e['parts']))
+    log(f'TAYYOR: {len(out)} ta duo, {have} tasida qori ovozi.')
+    open(os.path.join(ROOT, 'data', 'audio_report.txt'), 'w', encoding='utf-8').write('\n'.join(REPORT))
+
+if __name__ == '__main__':
+    main()

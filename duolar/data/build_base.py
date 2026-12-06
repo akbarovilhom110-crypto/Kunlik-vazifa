@@ -1,0 +1,113 @@
+# -*- coding: utf-8 -*-
+"""Barcha duolarni bitta base.json ga yig'adi va har biri uchun ovoz qismlarini belgilaydi.
+
+Qism (part) — duo matnining bir bo'lagi va uning manbasi:
+  {"h": 157}          — «Hisnul Muslim» yozuvi (hisnmuslim.com), CI'da kerakli joyi kesib olinadi
+  {"q": "2:286"}      — Qur'on oyati (quran.com, so'z vaqtlari bilan), faqat duo qismi kesiladi
+  {"url": ..., "who": ...} — boshqa ochiq mp3
+Belgilanmagan bo'laklar telefonning TTS ovozida o'qiladi.
+"""
+import json, os, re, sys
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+from new_duas import NEW
+
+OLD = json.load(open(os.path.join(HERE, 'old_duas.json'), encoding='utf-8'))
+
+# ---------- Eski matnlarga tuzatishlar (foydalanuvchi so'rovi) ----------
+j = OLD[0]  # Janoza: «Hisnul Muslim»dagi qo'shimcha qism
+if 'تُضِلَّنَا' not in j['ar']:
+    j['ar'] = j['ar'].rstrip() + ' اَللَّهُمَّ لَا تَحْرِمْنَا أَجْرَهُ، وَلَا تُضِلَّنَا بَعْدَهُ.'
+    j['tr'] = j['tr'].rstrip() + ' Аллоҳумма ла таҳримна ажроҳу, ва ла тузиллана баъдаҳ.'
+    j['tarjima'] = j['tarjima'].rstrip().rstrip('».') + '. Allohim, bizni uning ajridan mahrum qilma va undan keyin bizni yo‘ldan ozdirma».'
+
+n = OLD[6]  # Namoz oxiri: «Hisnul Muslim»dagi tartib — avval qabr azobi, keyin jahannam azobi
+n['ar'] = 'اَللَّهُمَّ إِنِّي أَعُوذُ بِكَ مِنْ عَذَابِ الْقَبْرِ، وَمِنْ عَذَابِ جَهَنَّمَ، وَمِنْ فِتْنَةِ الْمَحْيَا وَالْمَمَاتِ، وَمِنْ شَرِّ فِتْنَةِ الْمَسِيحِ الدَّجَّالِ.'
+n['tr'] = 'Аллоҳумма инний аъузу бика мин ъазабил-қобр, ва мин ъазаби жаҳаннам, ва мин фитнатил-маҳя вал-мамат, ва мин шарри фитнатил-масиҳид-дажжал.'
+n['tarjima'] = '«Allohim, Sendan qabr azobidan, jahannam azobidan, hayot va mamot fitnasidan hamda Masih Dajjol fitnasining yomonligidan panoh so‘rayman».'
+
+u = OLD[5]  # Uxlash: «Hisnul Muslim» va qori yozuvidagi tartib
+u['ar'] = 'اَللَّهُمَّ أَسْلَمْتُ نَفْسِي إِلَيْكَ، وَفَوَّضْتُ أَمْرِي إِلَيْكَ، وَوَجَّهْتُ وَجْهِي إِلَيْكَ، وَأَلْجَأْتُ ظَهْرِي إِلَيْكَ، رَغْبَةً وَرَهْبَةً إِلَيْكَ، لَا مَلْجَأَ وَلَا مَنْجَا مِنْكَ إِلَّا إِلَيْكَ، آمَنْتُ بِكِتَابِكَ الَّذِي أَنْزَلْتَ، وَبِنَبِيِّكَ الَّذِي أَرْسَلْتَ.'
+u['tr'] = 'Аллоҳумма асламту нафсий илайка, ва фаввазту амрий илайка, ва важжаҳту важҳий илайка, ва алжаъту зоҳрий илайка, роғбатан ва роҳбатан илайка, ла малжаъа ва ла манжа минка илла илайка, аманту бикитабикаллазий анзалта, ва бинабиййикаллазий арсалта.'
+u['tarjima'] = '«Allohim, o‘zimni Senga taslim qildim, ishimni Senga havola qildim, yuzimni Sen tomonga qaratdim, umid qilgan va qo‘rqqan holda Senga suyandim. Sendan qochishga va najot topishga huzuringdan boshqa joy yo‘q. Tushirgan kitobingga va yuborgan Payg‘ambaringga iymon keltirdim».'
+
+for d in OLD:
+    d['sec'] = 'Asosiy duolar'
+
+# ---------- Ovoz qismlari ----------
+FATIH = {"url": "https://salawat.com/wp-content/uploads/2019/05/salatul-fatih.mp3", "who": "Salawat.com yozuvi"}
+AUDIO = {
+    'Janoza namozida o‘qiladigan duo': [('*', {"h": 157})],
+    'Salotul-Fotih (Fotih salovoti)': [('*', FATIH)],
+    'Mezbon haqiga duo': [('*', {"h": 182})],
+    'Yangi manzilga tushganda o‘qiladigan duo': [('*', {"q": "23:29"})],
+    'Uxlashdan oldin o‘qiladigan duo (1)': [('*', {"h": 111})],
+    'Namoz oxirida o‘qiladigan duo': [('*', {"h": 55})],
+    'Yangi kiyim kiyganda o‘qiladigan duo': [('*', {"h": 5})],
+    'Ilm va xotira uchun duo': [('*', {"q": "2:32"})],
+    'Yaxshilikka muhtojlik duosi': [('*', {"q": "28:24"})],
+    'Jannatda Alloh jamolini ko‘rish duosi': [('*', {"h": 62})],
+    'Ismi A’zam duosi': [('*', {"h": 65})],
+    'Qarzdan qutulish va kambag‘allikdan panoh so‘rab (uxlashdan oldin) o‘qiladigan duo': [('*', {"h": 107})],
+    'Bomdoddan keyin o‘qiladigan istig‘for': [
+        ('أَسْتَغْفِرُ اللَّهَ الْعَظِيمَ الَّذِي لَا إِلَهَ إِلَّا هُوَ الْحَيَّ الْقَيُّومَ', {"h": 250})],
+    'Muoz (r.a.)ga vasiyat qilingan duo': [('*', {"h": 59})],
+    'G‘am-tashvish ketishi uchun duo': [('*', {"h": 120})],
+    'Bir ish og‘irlik qilganida o‘qiladigan duo': [('*', {"h": 139})],
+    '«Robbana la tuoxizna» duosi': [
+        ('رَبَّنَا لَا تُؤَاخِذْنَا إِنْ نَسِينَا أَوْ أَخْطَأْنَا، رَبَّنَا وَلَا تَحْمِلْ عَلَيْنَا إِصْرًا كَمَا حَمَلْتَهُ عَلَى الَّذِينَ مِنْ قَبْلِنَا، رَبَّنَا وَلَا تُحَمِّلْنَا مَا لَا طَاقَةَ لَنَا بِهِ، وَاعْفُ عَنَّا وَاغْفِرْ لَنَا وَارْحَمْنَا، أَنْتَ مَوْلَانَا فَانْصُرْنَا عَلَى الْقَوْمِ الْكَافِرِينَ.', {"q": "2:286"}),
+        ('رَبِّ أَدْخِلْنِي مُدْخَلَ صِدْقٍ وَأَخْرِجْنِي مُخْرَجَ صِدْقٍ وَاجْعَلْ لِي مِنْ لَدُنْكَ سُلْطَانًا نَصِيرًا.', {"q": "17:80"}),
+        ('رَبَّنَا أَتْمِمْ لَنَا نُورَنَا وَاغْفِرْ لَنَا إِنَّكَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ.', {"q": "66:8"})],
+    'Shahodat, ota-ona va avlod uchun duo': [
+        ('رَبِّ ارْحَمْهُمَا كَمَا رَبَّيَانِي صَغِيرًا.', {"q": "17:24"}),
+        ('رَبِّ أَوْزِعْنِي أَنْ أَشْكُرَ نِعْمَتَكَ الَّتِي أَنْعَمْتَ عَلَيَّ وَعَلَى وَالِدَيَّ وَأَنْ أَعْمَلَ صَالِحًا تَرْضَاهُ وَأَصْلِحْ لِي فِي ذُرِّيَّتِي إِنِّي تُبْتُ إِلَيْكَ وَإِنِّي مِنَ الْمُسْلِمِينَ.', {"q": "46:15"}),
+        ('رَبَّنَا آمَنَّا فَاغْفِرْ لَنَا وَارْحَمْنَا وَأَنْتَ خَيْرُ الرَّاحِمِينَ.', {"q": "23:109"}),
+        ('رَبَّنَا اغْفِرْ لَنَا وَلِإِخْوَانِنَا الَّذِينَ سَبَقُونَا بِالْإِيمَانِ وَلَا تَجْعَلْ فِي قُلُوبِنَا غِلًّا لِلَّذِينَ آمَنُوا رَبَّنَا إِنَّكَ رَءُوفٌ رَحِيمٌ.', {"q": "59:10"})],
+    '«Robbana atina» va ota-ona uchun mag‘firat duosi': [
+        ('رَبَّنَا آتِنَا فِي الدُّنْيَا حَسَنَةً وَفِي الْآخِرَةِ حَسَنَةً وَقِنَا عَذَابَ النَّارِ.', {"q": "2:201"}),
+        ('اَللَّهُمَّ رَبَّنَا اغْفِرْ لِي وَلِوَالِدَيَّ وَلِلْمُؤْمِنِينَ يَوْمَ يَقُومُ الْحِسَابُ،', {"q": "14:41"})],
+    '«Robbana zolamna anfusana» duosi': [
+        ('اَللَّهُمَّ رَبَّنَا ظَلَمْنَا أَنْفُسَنَا وَإِنْ لَمْ تَغْفِرْ لَنَا وَتَرْحَمْنَا لَنَكُونَنَّ مِنَ الْخَاسِرِينَ.', {"q": "7:23"})],
+    '«Yo Mufattihal-abvob» duosi': [
+        ('رَبَّنَا لَا تُزِغْ قُلُوبَنَا بَعْدَ إِذْ هَدَيْتَنَا وَهَبْ لَنَا مِنْ لَدُنْكَ رَحْمَةً إِنَّكَ أَنْتَ الْوَهَّابُ.', {"q": "3:8"})],
+}
+
+def tokens(ar):
+    """So'zlar va ularning matndagi joyi (belgilari bilan birga)."""
+    return [(m.group(0), m.start(), m.end()) for m in re.finditer(r'\S+', ar)]
+
+out = []
+for d in OLD + NEW:
+    e = {k: d.get(k, '') for k in ('sec', 'title', 'ar', 'tr', 'tarjima', 'fazilat', 'manba')}
+    if d.get('rep'): e['rep'] = d['rep']
+    if d.get('q'):
+        e['quran'] = d['q']   # matn va ovoz CI'da quran.com'dan to'ldiriladi
+        e['parts'] = [{"w": [0, -1], "src": {"qr": d['q']}}]
+        out.append(e); continue
+    toks = tokens(e['ar'])
+    parts = []
+    pos = 0
+    for text, src in AUDIO.get(e['title'], []):
+        if text == '*':
+            a, b = 0, len(e['ar'])
+        else:
+            a = e['ar'].find(text, pos)
+            assert a >= 0, (e['title'], text[:30])
+            b = a + len(text)
+        w0 = next(i for i, t in enumerate(toks) if t[2] > a)
+        w1 = max(i for i, t in enumerate(toks) if t[1] < b)
+        parts.append({"w": [w0, w1], "src": src})
+        pos = b
+    # bo'sh joylar — TTS
+    full, cur = [], 0
+    for p in parts:
+        if p['w'][0] > cur: full.append({"w": [cur, p['w'][0] - 1], "src": None})
+        full.append(p); cur = p['w'][1] + 1
+    if cur < len(toks): full.append({"w": [cur, len(toks) - 1], "src": None})
+    e['parts'] = full
+    out.append(e)
+
+for i, e in enumerate(out): e['id'] = i + 1
+json.dump(out, open(os.path.join(HERE, 'base.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+cov = sum(1 for e in out if any(p['src'] for p in e['parts']))
+print(f"{len(out)} ta duo, {cov} tasida qori ovozi bor")
