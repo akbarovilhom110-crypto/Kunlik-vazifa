@@ -63,6 +63,8 @@ main{max-width:760px;margin:0 auto;padding:14px max(3vw,10px)}
 .bb.play{width:56px;height:46px;background:var(--em);color:#fff8e6;border-radius:14px}
 .bb.on{color:var(--em);background:color-mix(in srgb,var(--em) 14%,transparent)}
 .bb small{font-size:11px;font-weight:600;opacity:.8}
+.follow{position:fixed;right:12px;bottom:calc(70px + env(safe-area-inset-bottom));z-index:7;border:0;border-radius:999px;background:var(--gold);color:#1b1a14;font-weight:700;padding:10px 14px;box-shadow:0 6px 16px -6px rgba(0,0,0,.5);display:none;cursor:pointer}
+.follow.show{display:block}
 .prog{position:absolute;left:0;top:-1px;height:2px;background:var(--gold);width:0;transition:width .3s}
 /* Ro'yxat */
 .drawer{position:fixed;inset:0;z-index:10;display:none}
@@ -107,6 +109,7 @@ main{max-width:760px;margin:0 auto;padding:14px max(3vw,10px)}
 
 <div class="drawer" id="drawer"><div class="shade" id="shade"></div><div class="panel" id="list"></div></div>
 <div class="toast" id="toast"></div>
+<button class="follow" id="follow">↥ O‘qilayotgan joy</button>
 
 <script>
 {
@@ -127,6 +130,7 @@ let tab = store.get('tab', 'L');
 let curId = store.get('cur', 1);
 let fs = store.get('fs', 30), show = store.get('show', {tr:true,tj:true,fz:false});
 let rep = store.get('rep', 1), auto = store.get('auto', 'next'), spd = store.get('spd', 1), reciter = store.get('reciter', 'alafasy');
+let voice = store.get('voice', ''), userScrollAt = 0;
 let playing = false, token = 0, repDone = 0, timer = null, audio = null, raf = 0;
 const userAudio = {}; // id -> blob url (foydalanuvchi biriktirgan)
 
@@ -178,12 +182,15 @@ function render(){
       ${audioWho ? `<span class="badge">♪ ${esc(audioWho)}</span>` : `<span>Ovoz: telefon TTS</span>`}
       ${!userAudio[d.id] && audioWho && ttsShare ? `<span>(bir qismi telefon ovozida)</span>` : ''}
       ${hasQuran(d) && !userAudio[d.id] ? `<select id="recSel" aria-label="Qori">${RECITERS.map(([k,n]) => `<option value="${k}" ${k===reciter?'selected':''}>${esc(n)}</option>`).join('')}</select>` : ''}
+      ${AB && ttsShare && !userAudio[d.id] ? `<select id="voiceSel" aria-label="Telefon ovozi"></select><button id="voiceTest">▶ ovozni sinash</button>` : ''}
       ${userAudio[d.id] ? `<button id="rmA">Biriktirilgan ovozni olib tashlash</button>` : `<label>MP3 biriktirish<input type="file" accept="audio/*" id="fileA" hidden></label>`}
     </div>
     <div class="memrow"><button class="membtn" id="memB" aria-pressed="${isMem}">${isMem ? '✓ Yodlangan · qaytarish' : '✓ Yodladim'}</button></div>`;
   $('card').querySelectorAll('.chip[data-s]').forEach(b => b.onclick = () => { show[b.dataset.s] = !show[b.dataset.s]; store.set('show', show); render(); });
   if($('sugRep')) $('sugRep').onclick = () => { rep = d.rep; store.set('rep', rep); setRep(); toast(`Takrorlash: ${d.rep} marta`); };
   if($('recSel')) $('recSel').onchange = e => { reciter = e.target.value; store.set('reciter', reciter); render(); if(playing) start(); };
+  if($('voiceSel')) fillVoices($('voiceSel'));
+  if($('voiceTest')) $('voiceTest').onclick = () => { stop(); token++; speak('بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ', () => {}, () => {}); };
   if($('fileA')) $('fileA').onchange = e => { const f = e.target.files[0]; if(!f) return; userAudio[d.id] = URL.createObjectURL(f); dbPut(d.id, f); render(); };
   if($('rmA')) $('rmA').onclick = () => { URL.revokeObjectURL(userAudio[d.id]); delete userAudio[d.id]; dbDel(d.id); render(); };
   $('memI').onclick = $('memB').onclick = () => toggleMem(d);
@@ -220,18 +227,27 @@ function toggleMem(d){
 }
 
 /* ---------- Belgilash (so'z va harf bo'yicha) ---------- */
-let curSpan = null;
+let curSpan = null, autoScrolling = 0;
+const userScrolled = () => { if(playing && Date.now() - autoScrolling > 900) userScrollAt = Date.now(); };
+['touchmove','wheel'].forEach(ev => addEventListener(ev, userScrolled, {passive:true}));
+$('follow').onclick = () => { userScrollAt = 0; $('follow').classList.remove('show'); if(curSpan){ autoScrolling = Date.now(); curSpan.scrollIntoView({block:'center', behavior:'smooth'}); } };
 function mark(k, p){
   const spans = $('ar')?.querySelectorAll('span[data-k]'); if(!spans) return;
   const el = spans[k];
   if(el !== curSpan){
     if(curSpan){ curSpan.classList.remove('on'); curSpan.classList.add('done'); curSpan.style.removeProperty('--p'); }
     curSpan = el || null;
-    if(curSpan){ curSpan.classList.remove('done'); curSpan.classList.add('on'); if(curSpan.getBoundingClientRect().bottom > innerHeight - 90 || curSpan.getBoundingClientRect().top < 110) curSpan.scrollIntoView({block:'center', behavior:'smooth'}); }
+    if(curSpan){
+      curSpan.classList.remove('done'); curSpan.classList.add('on');
+      const r = curSpan.getBoundingClientRect(), off = r.bottom > innerHeight - 90 || r.top < 120;
+      // foydalanuvchi o'zi surgan bo'lsa (20 soniya) — majburan qaytarmaymiz, faqat tugma ko'rsatamiz
+      if(off && Date.now() - userScrollAt > 20000){ autoScrolling = Date.now(); curSpan.scrollIntoView({block:'center', behavior:'smooth'}); }
+      $('follow').classList.toggle('show', off && Date.now() - userScrollAt <= 20000);
+    }
   }
   if(curSpan) curSpan.style.setProperty('--p', Math.round(Math.min(1, Math.max(0, p)) * 100) + '%');
 }
-function clearMarks(){ curSpan = null; document.querySelectorAll('#ar span').forEach(s => { s.classList.remove('on','done'); s.style.removeProperty('--p'); }); }
+function clearMarks(){ curSpan = null; $('follow').classList.remove('show'); document.querySelectorAll('#ar span').forEach(s => { s.classList.remove('on','done'); s.style.removeProperty('--p'); }); }
 
 /* ---------- Ijro ---------- */
 function speak(text, onRange, done){
@@ -239,10 +255,10 @@ function speak(text, onRange, done){
   if(AB){
     window.__ttsDone = () => { if(t === token) done(); };
     window.__ttsRange = (s, e) => { if(t === token) onRange(s, e); };
-    AB.speak(text, spd * 0.9); return;
+    AB.speak(text, spd * 0.82); return;
   }
   if(!window.speechSynthesis){ showWarn('Bu qurilmada nutq sintezi yo‘q.'); return stop(); }
-  const u = new SpeechSynthesisUtterance(text); u.lang = 'ar-SA'; u.rate = spd * 0.9;
+  const u = new SpeechSynthesisUtterance(text); u.lang = 'ar-SA'; u.rate = spd * 0.82;
   const v = speechSynthesis.getVoices().find(x => /^ar/i.test(x.lang)); if(v) u.voice = v;
   u.onboundary = e => { if(t === token) onRange(e.charIndex, e.charIndex + (e.charLength || 1)); };
   u.onend = () => { if(t === token) done(); };
@@ -250,11 +266,26 @@ function speak(text, onRange, done){
   speechSynthesis.speak(u);
 }
 function playTts(d, w0, w1, done){
+  // Iboralarga bo'lib (vergul/nuqtada to'xtab) sekinroq o'qiydi
   const words = d.ar.split(/\s+/).filter(Boolean);
-  const idx = []; let text = '';
-  for(let k = w0; k <= w1; k++){ if(/^﴿.*﴾$/.test(words[k])) continue; if(text) text += ' '; idx.push([text.length, k]); text += words[k]; }
-  if(!text){ done(); return; }
-  speak(text, (s) => { let k = idx[0][1]; for(const [o, kk] of idx){ if(o <= s) k = kk; else break; } mark(k, 1); }, done);
+  const phrases = []; let cur = [];
+  for(let k = w0; k <= w1; k++){
+    if(/^﴿.*﴾$/.test(words[k])){ if(cur.length){ phrases.push(cur); cur = []; } continue; }
+    cur.push(k);
+    if(/[،.؛:!؟]$/.test(words[k])){ phrases.push(cur); cur = []; }
+  }
+  if(cur.length) phrases.push(cur);
+  const t = token; let pi = 0;
+  const step = () => {
+    if(t !== token) return;
+    if(pi >= phrases.length) return done();
+    const ks = phrases[pi++]; const idx = []; let text = '';
+    for(const k of ks){ if(text) text += ' '; idx.push([text.length, k]); text += words[k].replace(/[،.؛:]$/, ''); }
+    mark(ks[0], 0.15);
+    speak(text, (s0) => { let k = idx[0][1]; for(const [o, kk] of idx){ if(o <= s0) k = kk; else break; } mark(k, 1); },
+      () => { if(t !== token) return; mark(ks[ks.length - 1], 1); timer = setTimeout(step, 380); });
+  };
+  step();
 }
 function playAudioPart(src, times, w0, done, fallback){
   const t = token;
@@ -309,6 +340,20 @@ function setRep(){ $('repT').textContent = playing && rep !== 1 ? `${Math.min(re
 function setAuto(){ $('autoT').textContent = {off:'Bitta', next:'Avto', loop:'Aylana'}[auto]; $('auto').classList.toggle('on', auto !== 'off'); }
 function setSpd(){ $('spdT').textContent = spd + '×'; $('spd').classList.toggle('on', spd !== 1); }
 async function keepAwake(on){ if(AB && AB.keepAwake) return AB.keepAwake(on); }
+
+/* ---------- Telefon ovozi tanlash ---------- */
+function voiceList(){ try{ return JSON.parse(AB.voices() || '[]'); }catch(e){ return []; } }
+function voiceLabel(v, i){
+  const reg = {SA:'Saudiya', EG:'Misr', AE:'BAA', XA:'Arab', JO:'Iordaniya', MA:'Marokash', KW:'Quvayt'}[(v.loc.split('_')[1] || '').toUpperCase()] || v.loc;
+  return `Ovoz ${i + 1} · ${reg}${v.q >= 400 ? ' · yuqori sifat' : ''}${v.net ? ' · internet' : ''}`;
+}
+function fillVoices(sel){
+  const vs = voiceList();
+  if(!vs.length){ sel.outerHTML = '<span>Telefon ovozi</span>'; return; }
+  sel.innerHTML = `<option value="">Standart ovoz</option>` + vs.map((v, i) => `<option value="${esc(v.name)}" ${v.name === voice ? 'selected' : ''}>${esc(voiceLabel(v, i))}</option>`).join('');
+  sel.onchange = () => { voice = sel.value; store.set('voice', voice); if(voice) AB.setVoice(voice); toast('Telefon ovozi o‘zgartirildi — «▶ ovozni sinash» bilan eshiting'); };
+}
+if(AB && voice) setTimeout(() => { try{ AB.setVoice(voice); }catch(e){} }, 1500);
 
 /* ---------- Tugmalar ---------- */
 $('play').onclick = () => playing ? stop() : start();

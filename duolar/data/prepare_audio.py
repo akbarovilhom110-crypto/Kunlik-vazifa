@@ -185,8 +185,18 @@ def quran_part(ours, key, out_base):
             if not times or sum(1 for t in times if t) < len(ws) * 0.6:
                 aw, at = align(path, ' '.join(w['text_uthmani'] for w in ws))
                 times = map_times(texts, aw, at)
-            mapped = map_times(ours, texts, times)
+            mapped, idx = map_times(ours, texts, times, with_idx=True)
             s, e, rel = clip_from(ours, mapped, pad_a=0.06, pad_b=0.45)
+            js = [j for j in idx if j is not None]
+            # Oyat o'rtasidan boshlansa (masalan «qola», «va qul» dan keyin) — oldingi so'z tugagan joydan kesamiz,
+            # oxiri o'rtada tugasa — keyingi so'z boshlanmasdan oldin
+            if js and min(js) > 0 and times[min(js) - 1]:
+                ns = max(s, times[min(js) - 1][1] + 0.04)
+                if ns > s:
+                    rel = [[round(t[0] - (ns - s), 2), round(t[1] - (ns - s), 2)] if t else None for t in rel]
+                    s = ns
+            if js and max(js) < len(ws) - 1 and times[max(js) + 1]:
+                e = min(e, times[max(js) + 1][0] - 0.02)
             dst = f'{out_base}_{rk}.mp3'
             cut(path, os.path.join(AUD, dst), s, e)
             files[rk] = {"src": 'audio/' + dst, "t": rel, "who": name}

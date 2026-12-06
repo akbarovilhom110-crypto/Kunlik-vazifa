@@ -6,6 +6,9 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.speech.tts.TextToSpeech;
 import android.speech.tts.UtteranceProgressListener;
+import android.speech.tts.Voice;
+import org.json.JSONArray;
+import org.json.JSONObject;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
@@ -108,6 +111,23 @@ public class MainActivity extends Activity {
             if (!ttsReady) { pendingText = text; pendingRate = rate; return; }
             doSpeak(text, rate);
         }
+        /** Telefondagi arabcha ovozlar ro'yxati (JSON) */
+        @JavascriptInterface public String voices() {
+            JSONArray a = new JSONArray();
+            try {
+                if (tts != null && tts.getVoices() != null) for (Voice v : tts.getVoices()) {
+                    if (!"ar".equals(v.getLocale().getLanguage())) continue;
+                    a.put(new JSONObject().put("name", v.getName()).put("loc", v.getLocale().toString())
+                        .put("q", v.getQuality()).put("net", v.isNetworkConnectionRequired()));
+                }
+            } catch (Exception ignored) {}
+            return a.toString();
+        }
+        @JavascriptInterface public void setVoice(final String name) {
+            if (tts == null || tts.getVoices() == null) return;
+            for (Voice v : tts.getVoices()) if (v.getName().equals(name)) { tts.setVoice(v); break; }
+        }
+        @JavascriptInterface public void setPitch(float p) { if (tts != null) tts.setPitch(p); }
         @JavascriptInterface public void stop() {
             pendingText = null; utterSeq++;
             if (tts != null) tts.stop();
