@@ -22,29 +22,27 @@
 #22 Juma namozidan so‘ng o‘qiladigan duo
 #23 Payg‘ambarimizni (s.a.v.) tushda ko‘rish uchun salovot
 #24 Qur’oni karim xatmini boshlashdan oldin o‘qiladigan duo
-#25 Unutish davosi (1): Baqara surasi, 1–4-oyatlar
-#26 Unutish davosi (2): Oyatal-Kursiy va undan so‘nggi ikki oyat
-#27 Unutish davosi (3): Baqara surasining oxirgi 3 oyati
-#28 Dinim va dunyoim isloh bo‘lishi duosi
-#29 «Allohumma Robbana va Robba kulli shay’» duosi
-#30 Muoz (r.a.)ga vasiyat qilingan duo
-#31 Gunohlar mag‘firati va yaxshi xulq duosi
-#32 Umrning eng yaxshisi duosi
-#33 Hamd va salovot bilan boshlanadigan duo
-#34 «Robbana taqabbal minna» duosi
-#35 Namozimizni va ibodatlarimizni qabul et duosi
-#36 «Robbana zolamna anfusana» duosi
-#37 Dinimizni salomat qil va iymon bilan ketish duosi
-#38 Dinda fiqh, ilm va rizq ziyodaligi duosi
-#39 Foydali ilm va qalblar sobitligi duosi
-#40 «Yo Mufattihal-abvob» duosi
-#41 Shahodat, ota-ona va avlod uchun duo
-#42 «Robbana la tuoxizna» duosi
-#43 «Robbana atina» va ota-ona uchun mag‘firat duosi
-#44 Duolar oxirida o‘qiladigan salovot
-#45 G‘am-tashvish ketishi uchun duo
-#46 Bir ish og‘irlik qilganida o‘qiladigan duo
-#47 Zam-zam suvini ichganda o‘qiladigan duo
-#48 G‘azab kelganda o‘qiladigan duo
-#49 Hamma duolarni jamlagan zikr
-TAYYOR: 49 ta duo, 24 tasida qori ovozi.
+#25 Unutish davosi: «Baqara» surasidan 10 oyat
+#26 Dinim va dunyoim isloh bo‘lishi duosi
+#27 «Allohumma Robbana va Robba kulli shay’» duosi
+#28 Muoz (r.a.)ga vasiyat qilingan duo
+#29 Gunohlar mag‘firati va yaxshi xulq duosi
+#30 Umrning eng yaxshisi duosi
+#31 Hamd va salovot bilan boshlanadigan duo
+#32 «Robbana taqabbal minna» duosi
+#33 Namozimizni va ibodatlarimizni qabul et duosi
+#34 «Robbana zolamna anfusana» duosi
+#35 Dinimizni salomat qil va iymon bilan ketish duosi
+#36 Dinda fiqh, ilm va rizq ziyodaligi duosi
+#37 Foydali ilm va qalblar sobitligi duosi
+#38 «Yo Mufattihal-abvob» duosi
+#39 Shahodat, ota-ona va avlod uchun duo
+#40 «Robbana la tuoxizna» duosi
+#41 «Robbana atina» va ota-ona uchun mag‘firat duosi
+#42 Duolar oxirida o‘qiladigan salovot
+#43 G‘am-tashvish ketishi uchun duo
+#44 Bir ish og‘irlik qilganida o‘qiladigan duo
+#45 Zam-zam suvini ichganda o‘qiladigan duo
+#46 G‘azab kelganda o‘qiladigan duo
+#47 Hamma duolarni jamlagan zikr
+TAYYOR: 47 ta duo, 22 tasida qori ovozi.
