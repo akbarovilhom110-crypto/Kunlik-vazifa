@@ -1,0 +1,76 @@
+#1 Janoza namozida o‘qiladigan duo
+   ! qism 0: Could not load this library: /opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/torchaudio/lib/_torchaudio.so
+   → qism 0 TTS bilan o‘qiladi
+#2 Alloh muhabbatini so‘rash duosi
+#3 Salotul-Fotih (Fotih salovoti)
+   ! qism 0: fayl juda kichik: https://salawat.com/wp-content/uploads/2019/05/salatul-fatih.mp3
+   → qism 0 TTS bilan o‘qiladi
+#4 Mezbon haqiga duo
+   ! qism 0: Could not load this library: /opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/torchaudio/lib/_torchaudio.so
+   → qism 0 TTS bilan o‘qiladi
+#5 Yangi manzilga tushganda o‘qiladigan duo
+#6 Uxlashdan oldin o‘qiladigan duo (1)
+   ! qism 0: Could not load this library: /opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/torchaudio/lib/_torchaudio.so
+   → qism 0 TTS bilan o‘qiladi
+#7 Namoz oxirida o‘qiladigan duo
+   ! qism 0: Could not load this library: /opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/torchaudio/lib/_torchaudio.so
+   → qism 0 TTS bilan o‘qiladi
+#8 Yangi kiyim kiyganda o‘qiladigan duo
+   ! qism 0: Could not load this library: /opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/torchaudio/lib/_torchaudio.so
+   → qism 0 TTS bilan o‘qiladi
+#9 Qarzdan qutulish va kambag‘allikdan panoh so‘rab (uxlashdan oldin) o‘qiladigan duo
+   ! qism 0: Could not load this library: /opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/torchaudio/lib/_torchaudio.so
+   → qism 0 TTS bilan o‘qiladi
+#10 Bomdoddan keyin o‘qiladigan istig‘for
+   ! qism 0: Could not load this library: /opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/torchaudio/lib/_torchaudio.so
+   → qism 0 TTS bilan o‘qiladi
+#11 Payg‘ambarimiz (s.a.v.) sevgan salovot
+#12 O‘qish va yodlashdan oldin duo
+#13 Jannatda Alloh jamolini ko‘rish duosi
+   ! qism 0: Could not load this library: /opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/torchaudio/lib/_torchaudio.so
+   → qism 0 TTS bilan o‘qiladi
+#14 Ilm va xotira uchun duo
+#15 Yaxshilikka muhtojlik duosi
+#16 Iymon bilan ketish duosi
+#17 Ota haqiga duo
+#18 Ismi A’zam duosi
+   ! qism 0: Could not load this library: /opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/torchaudio/lib/_torchaudio.so
+   → qism 0 TTS bilan o‘qiladi
+#19 Hidoyat, taqvo, poklik va behojatlik duosi
+#20 Dunyo va oxiratni jamlagan duo
+#21 Buyuk Nur duosi
+#22 Juma namozidan so‘ng o‘qiladigan duo
+#23 Payg‘ambarimizni (s.a.v.) tushda ko‘rish uchun salovot
+#24 Qur’oni karim xatmini boshlashdan oldin o‘qiladigan duo
+#25 Unutish davosi (1): Baqara surasi, 1–4-oyatlar
+#26 Unutish davosi (2): Oyatal-Kursiy va undan so‘nggi ikki oyat
+#27 Unutish davosi (3): Baqara surasining oxirgi 3 oyati
+#28 Dinim va dunyoim isloh bo‘lishi duosi
+#29 «Allohumma Robbana va Robba kulli shay’» duosi
+#30 Muoz (r.a.)ga vasiyat qilingan duo
+   ! qism 0: Could not load this library: /opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/torchaudio/lib/_torchaudio.so
+   → qism 0 TTS bilan o‘qiladi
+#31 Gunohlar mag‘firati va yaxshi xulq duosi
+#32 Umrning eng yaxshisi duosi
+#33 Hamd va salovot bilan boshlanadigan duo
+#34 «Robbana taqabbal minna» duosi
+#35 Namozimizni va ibodatlarimizni qabul et duosi
+#36 «Robbana zolamna anfusana» duosi
+#37 Dinimizni salomat qil va iymon bilan ketish duosi
+#38 Dinda fiqh, ilm va rizq ziyodaligi duosi
+#39 Foydali ilm va qalblar sobitligi duosi
+#40 «Yo Mufattihal-abvob» duosi
+#41 Shahodat, ota-ona va avlod uchun duo
+#42 «Robbana la tuoxizna» duosi
+#43 «Robbana atina» va ota-ona uchun mag‘firat duosi
+#44 Duolar oxirida o‘qiladigan salovot
+#45 G‘am-tashvish ketishi uchun duo
+   ! qism 0: Could not load this library: /opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/torchaudio/lib/_torchaudio.so
+   → qism 0 TTS bilan o‘qiladi
+#46 Bir ish og‘irlik qilganida o‘qiladigan duo
+   ! qism 0: Could not load this library: /opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/torchaudio/lib/_torchaudio.so
+   → qism 0 TTS bilan o‘qiladi
+#47 Zam-zam suvini ichganda o‘qiladigan duo
+#48 G‘azab kelganda o‘qiladigan duo
+#49 Hamma duolarni jamlagan zikr
+TAYYOR: 49 ta duo, 11 tasida qori ovozi.
