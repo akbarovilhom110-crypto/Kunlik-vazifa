@@ -11,15 +11,17 @@ jobs:
           def get(u):
               try: return urllib.request.urlopen(urllib.request.Request(u,headers=UA),timeout=30).read().decode('utf-8','ignore')
               except Exception as e: print('ERR',u,e); return ''
-          s=get('https://dorar.net/azkar/media/audio')
-          print('LEN',len(s))
-          links=sorted(set(re.findall(r'href="(/azkar/media/audio[^"]*)"',s)))
-          print(links)
-          for m in re.findall(r'(https?://[^"\'\s]+\.mp3)',s)[:50]: print('MP3',m)
-          for l in links[:15]:
-              t=get('https://dorar.net'+l)
-              print('=====',l,len(t))
-              for m in re.finditer(r'(https?://[^"\'\s]+\.mp3|[^"\'\s]+\.mp3)',t):
-                  a=max(0,m.start()-600); ctx=re.sub(r'<[^>]+>',' ',t[a:m.start()]); ctx=html.unescape(re.sub(r'\s+',' ',ctx))[-160:]
-                  print('MP3',m.group(1),'|',ctx)
+          seen={}
+          for pg in range(1,15):
+              s=get('https://dorar.net/azkar/media/audio'+('' if pg==1 else f'?page={pg}'))
+              new=0
+              for m in re.finditer(r'https://media\.dorar\.net/(\d+)\.mp3',s):
+                  k=m.group(1)
+                  if k in seen: continue
+                  a=max(0,m.start()-1500); ctx=re.sub(r'<script[\s\S]*?</script>',' ',s[a:m.start()]); ctx=re.sub(r'<[^>]+>','|',ctx); ctx=html.unescape(re.sub(r'\s+',' ',ctx)); ctx=re.sub(r'(\|\s*)+','|',ctx)[-300:]
+                  seen[k]=ctx; new+=1
+                  print('MP3',pg,k,'::',ctx)
+              print('PAGE',pg,'new',new)
+              if not new: break
+          import json; print('TOTAL',len(seen))
           PY
