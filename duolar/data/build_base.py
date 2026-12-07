@@ -31,6 +31,14 @@ u['ar'] = 'اَللَّهُمَّ أَسْلَمْتُ نَفْسِي إِلَي
 u['tr'] = 'Аллоҳумма асламту нафсий илайка, ва фаввазту амрий илайка, ва важжаҳту важҳий илайка, ва алжаъту зоҳрий илайка, роғбатан ва роҳбатан илайка, ла малжаъа ва ла манжа минка илла илайка, аманту бикитабикаллазий анзалта, ва бинабиййикаллазий арсалта.'
 u['tarjima'] = '«Allohim, o‘zimni Senga taslim qildim, ishimni Senga havola qildim, yuzimni Sen tomonga qaratdim, umid qilgan va qo‘rqqan holda Senga suyandim. Sendan qochishga va najot topishga huzuringdan boshqa joy yo‘q. Tushirgan kitobingga va yuborgan Payg‘ambaringga iymon keltirdim».'
 
+# Salotul-Fotih: domla videoda «صَلَّى اللَّهُ عَلَيْهِ» ni o'qimagan — matn yozuvga moslandi
+for f in OLD:
+    if 'Fotih' in f['title']:
+        f['ar'] = f['ar'].replace('الْمُسْتَقِيمِ، صَلَّى اللَّهُ عَلَيْهِ وَعَلَى', 'الْمُسْتَقِيمِ، وَعَلَى')
+        f['tr'] = f['tr'].replace('мустақийм, соллаллоҳу ъалайҳи ва ъала', 'мустақийм, ва ъала')
+        f['tarjima'] = f['tarjima'].replace('yog‘dirgin. U zotga, oilasi va sahobalariga buyuk qadr-qimmatiga munosib ravishda Allohning salovoti bo‘lsin».',
+            'yog‘dirgin, oilasi va sahobalariga ham — uning buyuk qadr-qimmatiga munosib ravishda».')
+
 for d in OLD:
     d['sec'] = 'Asosiy duolar'
 

@@ -42,16 +42,16 @@
  {
   "sec": "Asosiy duolar",
   "title": "Salotul-Fotih (Fotih salovoti)",
-  "ar": "اَللَّهُمَّ صَلِّ وَسَلِّمْ وَبَارِكْ عَلَى سَيِّدِنَا مُحَمَّدٍ الْفَاتِحِ لِمَا أُغْلِقَ، وَالْخَاتِمِ لِمَا سَبَقَ، وَالنَّاصِرِ الْحَقَّ بِالْحَقِّ، وَالْهَادِي إِلَى صِرَاطِكَ الْمُسْتَقِيمِ، صَلَّى اللَّهُ عَلَيْهِ وَعَلَى آلِهِ وَأَصْحَابِهِ حَقَّ قَدْرِهِ وَمِقْدَارِهِ الْعَظِيمِ.",
-  "tr": "Аллоҳумма солли ва саллим ва барик ъала саййидина Муҳаммадинил-фатиҳи лима уғлиқо, вал-хотими лима сабақо, ван-насирил-ҳаққо бил-ҳаққи, вал-ҳади ила сиротикал-мустақийм, соллаллоҳу ъалайҳи ва ъала алиҳи ва ашабиҳи ҳаққо қодриҳи ва миқдариҳил-ъазийм.",
-  "tarjima": "«Ey Allohim! Yopilgan narsalarni ochuvchi, o‘tgan payg‘ambarlarni yakunlovchi, Haqqa Haq bilan yordam beruvchi va Sening to‘g‘ri yo‘lingga hidoyat qiluvchi sayyidimiz Muhammadga rahmatingni, salomingni va barakotingni yog‘dirgin. U zotga, oilasi va sahobalariga buyuk qadr-qimmatiga munosib ravishda Allohning salovoti bo‘lsin».",
+  "ar": "اَللَّهُمَّ صَلِّ وَسَلِّمْ وَبَارِكْ عَلَى سَيِّدِنَا مُحَمَّدٍ الْفَاتِحِ لِمَا أُغْلِقَ، وَالْخَاتِمِ لِمَا سَبَقَ، وَالنَّاصِرِ الْحَقَّ بِالْحَقِّ، وَالْهَادِي إِلَى صِرَاطِكَ الْمُسْتَقِيمِ، وَعَلَى آلِهِ وَأَصْحَابِهِ حَقَّ قَدْرِهِ وَمِقْدَارِهِ الْعَظِيمِ.",
+  "tr": "Аллоҳумма солли ва саллим ва барик ъала саййидина Муҳаммадинил-фатиҳи лима уғлиқо, вал-хотими лима сабақо, ван-насирил-ҳаққо бил-ҳаққи, вал-ҳади ила сиротикал-мустақийм, ва ъала алиҳи ва ашабиҳи ҳаққо қодриҳи ва миқдариҳил-ъазийм.",
+  "tarjima": "«Ey Allohim! Yopilgan narsalarni ochuvchi, o‘tgan payg‘ambarlarni yakunlovchi, Haqqa Haq bilan yordam beruvchi va Sening to‘g‘ri yo‘lingga hidoyat qiluvchi sayyidimiz Muhammadga rahmatingni, salomingni va barakotingni yog‘dirgin, oilasi va sahobalariga ham — uning buyuk qadr-qimmatiga munosib ravishda».",
   "fazilat": "Muhammad ibn al-Bakriy rivoyati: Hazrati Abu Bakr Siddiq roziyallohu anhuning zurriyotlaridan bo‘lgan ushbu zot: «Kim umri mobaynida „Salotul-Fotih“ni bir marotaba o‘qigan bo‘lsa ham, u odam jahannamga kirmaydi (agar kirsa, Qiyomat kuni Allohning oldida meni ushlasin)», — deganlar.",
   "manba": "",
   "parts": [
    {
     "w": [
      0,
-     29
+     26
     ],
     "src": {
      "url": "file:src_audio/salatul_fatih.mp3",
