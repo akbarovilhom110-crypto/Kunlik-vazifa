@@ -6,7 +6,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - env: { GH_TOKEN: ${{ github.token }} }
+      - env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -p /tmp/d && gh run download 47878474881 -n dorar -D /tmp/d
           git checkout --orphan diag-data && git rm -rqf . && cp /tmp/d/*.json . && git add *.json
