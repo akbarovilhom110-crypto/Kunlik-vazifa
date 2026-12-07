@@ -48,6 +48,7 @@ AUDIO = {
     'Janoza namozida o‘qiladigan duo': [('*', {"h": 157})],
     'Salotul-Fotih (Fotih salovoti)': [('*', FATIH)],
     'Mezbon haqiga duo': [('*', {"h": 182})],
+    'Hidoyat, taqvo, poklik va behojatlik duosi': [('*', {"url": "https://media.dorar.net/1776313661.mp3", "seg": [197.7, 203.6], "who": "Dorar.net (ad-Durar as-Saniyya) yozuvi"})],
     'Yangi manzilga tushganda o‘qiladigan duo': [('*', {"q": "23:29"})],
     'Uxlashdan oldin o‘qiladigan duo (1)': [('*', {"h": 111})],
     'Namoz oxirida o‘qiladigan duo': [('*', {"h": 55})],

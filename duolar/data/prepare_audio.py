@@ -8,7 +8,7 @@ Manbalar:
   Boshqa — to'g'ridan-to'g'ri mp3
 So'z vaqtlari: quran.com segmentlari; bo'lmasa stable-ts majburiy moslash (Whisper).
 """
-import difflib, glob, json, os, re, subprocess, sys, time, traceback
+import subprocess, difflib, glob, json, os, re, subprocess, sys, time, traceback
 import urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # duolar/
@@ -221,11 +221,15 @@ def duration(path):
     try: return float(r.stdout.strip())
     except Exception: return None
 
-def single_part(ours, url, text_for_align, out_base, who):
+def single_part(ours, url, text_for_align, out_base, who, seg=None):
     if url.startswith('file:'):  # repoda saqlangan yozuv (foydalanuvchi yuborgan)
         path = os.path.join(os.path.dirname(os.path.abspath(__file__)), url[5:])
     else:
         path = download(url, os.path.join(TMP, re.sub(r'\W+', '_', url)[-80:] + '.mp3'))
+    if seg:  # uzun to'plamdan faqat kerakli bo'lak
+        sub = os.path.join(TMP, f'{out_base}_seg.mp3')
+        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-ss', str(seg[0]), '-to', str(seg[1]), '-i', path, '-ac', '1', sub], check=True)
+        path = sub
     aw, at = align(path, text_for_align)
     mapped, idx = map_times(ours, aw, at, with_idx=True)
     s, e, rel = clip_from(ours, mapped, pad_a=0.12, pad_b=0.7)
@@ -277,7 +281,7 @@ def main():
                     h = HISN[int(src['h'])]
                     np['files'] = single_part(ours, h['AUDIO'], clean_hisn(h['ARABIC_TEXT']), f"d{e['id']}_{pi}", '«Hisnul Muslim» yozuvi')
                 elif src and 'url' in src:
-                    np['files'] = single_part(ours, src['url'], ' '.join(ours), f"d{e['id']}_{pi}", src.get('who', ''))
+                    np['files'] = single_part(ours, src['url'], ' '.join(ours), f"d{e['id']}_{pi}", src.get('who', ''), src.get('seg'))
             except Exception as ex:
                 log(f'   ! qism {pi}: {ex}')
                 traceback.print_exc()

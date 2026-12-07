@@ -225,3 +225,14 @@ NEW += [
   fazilat="Abu Umoma (r.a.)dan rivoyat qilinadi: «Rasululloh (s.a.v.) juda ko‘p duolar bilan iltijo qilardilar-u, biz undan birortasini yodlab qola olmas edik. Shunda men: «Ey Rasululloh, ko‘p duolar bilan iltijo qilasiz-u, biz undan birortasini yodlamaymiz», desam, u zot: «Ana shu duolarning barchasini o‘zida jamlaganiga dalolat qilaymi?» deb (shu duoni) aytdilar».",
   manba="Imom Termiziy rivoyati."),
 ]
+
+# ---------- Ona haqiga duo (foydalanuvchi rasmda yuborgan) ----------
+NEW += [
+ dict(sec="Asosiy duolar",
+  title="Ona haqiga duo",
+  ar="اَللَّهُمَّ أُمِّي، يَا اللَّهُ أُمِّي. اَللَّهُمَّ اجْعَلْ أُمِّي مِنْ أَسْعَدِ خَلْقِكَ، وَأَبْعِدْ عَنْهَا كُلَّ شَرٍّ وَهَمٍّ وَمَرَضٍ، وَلَا تَحْرِمْنِي مِنْ بِرِّهَا وَرِضَاهَا وَوُجُودِهَا، وَاجْعَلِ السَّعَادَةَ لَا تُفَارِقُهَا أَبَدًا، يَا أَرْحَمَ الرَّاحِمِينَ.",
+  tr="Аллоҳумма уммий, я Аллоҳу уммий. Аллоҳуммажъал уммий мин асъади халқик. Ва абъид ъанҳа кулла шаррин ва ҳаммин ва марод. Ва ла таҳримний мин бирриҳа ва ризоҳа ва вужудиҳа. Важъалис-саъадата ла туфориқуҳа абадан. Я арҳамар-роҳимин.",
+  tarjima="«Allohim, onamni O‘z panohingda asra. Robbim, onamni asra. Allohim, onamni bandalaringning eng baxtlilaridan qil. Undan har qanday yomonlik, g‘am-tashvish va kasallikni uzoq qil. Meni unga yaxshilik qilishdan, roziligini olishdan va borligidan mahrum qilma. Uning hayotida baxt-saodat hech qachon tark etmasin, ey Rahmli Zot!»",
+  fazilat="",
+  manba="Ijtimoiy tarmoqdan (rasm). Hadisda kelgan duo emas, ixtiyoriy duo."),
+]
