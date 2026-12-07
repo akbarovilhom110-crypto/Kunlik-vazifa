@@ -29,6 +29,36 @@ import androidx.webkit.WebViewAssetLoader;
 import java.util.Locale;
 
 public class MainActivity extends Activity {
+    static MainActivity instance;
+    private boolean playingNow = false;
+
+    /** Ekran o'chsa yoki ilova orqa fonga o'tsa ham WebView o'zini «ko'rinib turibdi» deb hisoblaydi — ovoz va taymerlar to'xtamaydi */
+    static class KeepWebView extends WebView {
+        boolean keep = false;
+        KeepWebView(Context c) { super(c); }
+        @Override protected void onWindowVisibilityChanged(int v) {
+            super.onWindowVisibilityChanged(keep && v != android.view.View.VISIBLE ? android.view.View.VISIBLE : v);
+        }
+    }
+
+    void stopFromNotification() { js("window.__interrupt&&window.__interrupt('notif')"); runOnUiThread(this::stopPlayback); }
+
+    private void startPlayback(String title) {
+        playingNow = true;
+        ((KeepWebView) web).keep = true;
+        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED
+                && !getPreferences(0).getBoolean("askedNotif", false)) {
+            getPreferences(0).edit().putBoolean("askedNotif", true).apply();
+            requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, 21);
+        }
+        Intent i = new Intent(this, PlaybackService.class).putExtra("t", title);
+        try { if (Build.VERSION.SDK_INT >= 26) startForegroundService(i); else startService(i); } catch (Exception ignored) {}
+    }
+    private void stopPlayback() {
+        playingNow = false;
+        ((KeepWebView) web).keep = false;
+        try { stopService(new Intent(this, PlaybackService.class)); } catch (Exception ignored) {}
+    }
     private WebView web;
     private TextToSpeech tts;
     private boolean ttsReady = false;
@@ -65,6 +95,7 @@ public class MainActivity extends Activity {
         runOnUiThread(() -> {
             if (!watching) return;
             stopWatch();
+            stopPlayback();
             if (tts != null) tts.stop();
             js("window.__interrupt&&window.__interrupt('" + why + "')");
         });
@@ -85,7 +116,8 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        web = new WebView(this);
+        instance = this;
+        web = new KeepWebView(this);
         setContentView(web);
 
         final WebViewAssetLoader loader = new WebViewAssetLoader.Builder()
@@ -183,9 +215,13 @@ public class MainActivity extends Activity {
         }
         @JavascriptInterface public void keepAwake(final boolean on) {
             runOnUiThread(() -> {
-                if (on) { getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); startWatch(); }
-                else { getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); stopWatch(); }
+                if (on) { getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); startWatch(); startPlayback(null); }
+                else { getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); stopWatch(); stopPlayback(); }
             });
+        }
+        /** Bildirishnomada qaysi duo o'qilayotgani */
+        @JavascriptInterface public void nowPlaying(final String title) {
+            runOnUiThread(() -> { if (playingNow) startPlayback(title); });
         }
         @JavascriptInterface public void openTtsSettings() {
             runOnUiThread(() -> {
@@ -217,6 +253,8 @@ public class MainActivity extends Activity {
     @Override
     protected void onDestroy() {
         stopWatch();
+        stopPlayback();
+        if (instance == this) instance = null;
         if (tts != null) { tts.stop(); tts.shutdown(); }
         web.destroy();
         super.onDestroy();

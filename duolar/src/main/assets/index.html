@@ -308,6 +308,7 @@ function playAudioPart(src, times, w0, done, fallback){
 }
 function playDua(d, done){
   clearMarks();
+  try{ if(AB && AB.nowPlaying && d) AB.nowPlaying(d.title); }catch(e){}
   if(userAudio[d.id]){
     document.querySelectorAll('#ar span[data-k]').forEach(s => s.classList.add('done'));
     return playAudioPart(userAudio[d.id], null, 0, done, () => { showWarn('Biriktirilgan faylni ijro etib bo‘lmadi.'); stop(); });
@@ -340,7 +341,7 @@ function setRep(){ $('repT').textContent = playing && rep !== 1 ? `${Math.min(re
 function setAuto(){ $('autoT').textContent = {off:'Bitta', next:'Avto', loop:'Aylana'}[auto]; $('auto').classList.toggle('on', auto !== 'off'); }
 function setSpd(){ $('spdT').textContent = spd + '×'; $('spd').classList.toggle('on', spd !== 1); }
 // Qo'ng'iroq kelganda yoki naushnik uzilganda — to'xtatamiz
-window.__interrupt = (why) => { if(!playing) return; stop(); toast(why === 'noisy' ? 'Naushnik uzildi — to‘xtatildi' : 'Qo‘ng‘iroq — o‘qish to‘xtatildi'); };
+window.__interrupt = (why) => { if(!playing) return; stop(); if(why !== 'notif') toast(why === 'noisy' ? 'Naushnik uzildi — to‘xtatildi' : 'Qo‘ng‘iroq — o‘qish to‘xtatildi'); };
 async function keepAwake(on){ if(AB && AB.keepAwake) return AB.keepAwake(on); }
 
 /* ---------- Telefon ovozi tanlash ---------- */
