@@ -1,0 +1,25 @@
+name: diag
+on: workflow_dispatch
+jobs:
+  t:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          python3 - <<'PY'
+          import re, urllib.request, html
+          UA={'User-Agent':'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/124 Mobile Safari/537.36'}
+          def get(u):
+              try: return urllib.request.urlopen(urllib.request.Request(u,headers=UA),timeout=30).read().decode('utf-8','ignore')
+              except Exception as e: print('ERR',u,e); return ''
+          s=get('https://dorar.net/azkar/media/audio')
+          print('LEN',len(s))
+          links=sorted(set(re.findall(r'href="(/azkar/media/audio[^"]*)"',s)))
+          print(links)
+          for m in re.findall(r'(https?://[^"\'\s]+\.mp3)',s)[:50]: print('MP3',m)
+          for l in links[:15]:
+              t=get('https://dorar.net'+l)
+              print('=====',l,len(t))
+              for m in re.finditer(r'(https?://[^"\'\s]+\.mp3|[^"\'\s]+\.mp3)',t):
+                  a=max(0,m.start()-600); ctx=re.sub(r'<[^>]+>',' ',t[a:m.start()]); ctx=html.unescape(re.sub(r'\s+',' ',ctx))[-160:]
+                  print('MP3',m.group(1),'|',ctx)
+          PY
