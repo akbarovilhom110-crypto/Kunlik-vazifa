@@ -1,27 +1,13 @@
 name: diag
 on: workflow_dispatch
+permissions: { contents: write, actions: read }
 jobs:
   t:
     runs-on: ubuntu-latest
-    timeout-minutes: 300
     steps:
-      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
-      - run: pip install -q torch torchaudio --index-url https://download.pytorch.org/whl/cpu && pip install -q stable-ts
-      - run: |
-          mkdir -p out && cd out
-          for k in 1777706926 1776313661 1776314096 1776314152 1776314182 1776314209 1776314241 1776314265 1776314288 1776314313; do
-            curl -sSL -A "Mozilla/5.0 (Linux; Android 14) Chrome/124 Mobile" -e https://dorar.net/ -o $k.mp3 https://media.dorar.net/$k.mp3
-            echo "$k $(ffprobe -v error -show_entries format=duration -of csv=p=0 $k.mp3)"
-          done
-      - run: |
-          cd out && python - <<'PY'
-          import stable_whisper, json, glob
-          model = stable_whisper.load_model('small', device='cpu')
-          for f in sorted(glob.glob('*.mp3')):
-              r = model.transcribe(f, language='ar', word_timestamps=True, vad=False)
-              words = [[w.word.strip(), round(w.start,2), round(w.end,2)] for s in r.segments for w in s.words]
-              json.dump(words, open(f[:-4] + '.json', 'w'), ensure_ascii=False)
-              print(f, len(words), ' '.join(w[0] for w in words[:40]), flush=True)
-          PY
-      - uses: actions/upload-artifact@v4
-        with: { name: dorar, path: out/*.json }
+      - uses: actions/checkout@v4
+      - env: { GH_TOKEN: ${{ github.token }} }
+        run: |
+          mkdir -p /tmp/d && gh run download 47878474881 -n dorar -D /tmp/d
+          git checkout --orphan diag-data && git rm -rqf . && cp /tmp/d/*.json . && git add *.json
+          git -c user.name=ci -c user.email=ci@x commit -qm data && git push -f origin diag-data
