@@ -45,4 +45,5 @@
 #45 Zam-zam suvini ichganda o‘qiladigan duo
 #46 G‘azab kelganda o‘qiladigan duo
 #47 Hamma duolarni jamlagan zikr
-TAYYOR: 47 ta duo, 22 tasida qori ovozi.
+#48 Ona haqiga duo
+TAYYOR: 48 ta duo, 23 tasida qori ovozi.
