@@ -236,3 +236,15 @@ NEW += [
   fazilat="",
   manba="Ijtimoiy tarmoqdan (rasm). Hadisda kelgan duo emas, ixtiyoriy duo."),
 ]
+
+# ---------- Juma salovoti (foydalanuvchi videosi, domla o'qigan) ----------
+NEW += [
+ dict(sec="Salovot va zikrlar",
+  title="Juma kuni asrdan keyin o‘qiladigan salovot",
+  ar="اَللَّهُمَّ صَلِّ عَلَى سَيِّدِنَا مُحَمَّدٍ النَّبِيِّ الْأُمِّيِّ الْحَبِيبِ الْعَالِي الْقَدْرِ الْعَظِيمِ الْجَاهِ، وَعَلَى آلِهِ وَصَحْبِهِ وَسَلِّمْ.",
+  tr="Аллоҳумма солли ъала саййидина Муҳаммадин-набиййил-уммиййил ҳабибил ъалийил қодрил ъазиймил жоҳи, ва ъала олиҳи ва соҳбиҳи ва саллим.",
+  tarjima="«Allohim, sayyidimiz Muhammadga — ummiy Nabiyga, (Sening) habibingga, qadri oliy va martabasi buyuk Zotga hamda u zotning oilasi va sahobalariga salovot va salom yo‘llagin».",
+  fazilat="Juma kuni asr namozidan keyin shu salovotni 80 marta o‘qisa, Alloh taolo uning 80 yillik gunohlarini kechiradi. Videoda domla buni Jaloliddin Suyutiy hazratlaridan rivoyat qildilar; Imom G‘azzoliyning «Rasululloh alayhissalomning zikr va duolari» kitobida ham keltirilgan.\n\nBa’zi rivoyatlarda: o‘rnidan turmasdan o‘qiladi, deyilgan.\n\nJuma kuni salovotni ko‘paytirish sahih hadislarda tavsiya etilgan. Ammo aynan «80 marta — 80 yillik gunoh» haqidagi rivoyatni muhaddislar sanadi zaif deganlar; uni fazilat umidida o‘qish mumkin.",
+  rep=80,
+  manba="Jaloliddin Suyutiy rivoyati (videodagi domla so‘zidan); Imom G‘azzoliy, «Rasululloh alayhissalomning zikr va duolari»."),
+]

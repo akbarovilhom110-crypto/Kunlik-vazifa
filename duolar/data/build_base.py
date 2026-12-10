@@ -31,6 +31,13 @@ u['ar'] = 'اَللَّهُمَّ أَسْلَمْتُ نَفْسِي إِلَي
 u['tr'] = 'Аллоҳумма асламту нафсий илайка, ва фаввазту амрий илайка, ва важжаҳту важҳий илайка, ва алжаъту зоҳрий илайка, роғбатан ва роҳбатан илайка, ла малжаъа ва ла манжа минка илла илайка, аманту бикитабикаллазий анзалта, ва бинабиййикаллазий арсалта.'
 u['tarjima'] = '«Allohim, o‘zimni Senga taslim qildim, ishimni Senga havola qildim, yuzimni Sen tomonga qaratdim, umid qilgan va qo‘rqqan holda Senga suyandim. Sendan qochishga va najot topishga huzuringdan boshqa joy yo‘q. Tushirgan kitobingga va yuborgan Payg‘ambaringga iymon keltirdim».'
 
+# Alloh muhabbati: qori videoda «وَمَالِي» bilan o'qigan — matn yozuvga moslandi
+for f in OLD:
+    if f['title'] == 'Alloh muhabbatini so‘rash duosi':
+        f['ar'] = f['ar'].replace('مِنْ نَفْسِي، وَأَهْلِي،', 'مِنْ نَفْسِي، وَمَالِي، وَأَهْلِي،')
+        f['tr'] = f['tr'].replace('мин нафсий ва аҳлий', 'мин нафсий ва малий ва аҳлий')
+        f['tarjima'] = f['tarjima'].replace('o‘z nafsimdan, ahlimdan', 'o‘z nafsimdan, molimdan, ahlimdan')
+
 # Salotul-Fotih: domla videoda «صَلَّى اللَّهُ عَلَيْهِ» ni o'qimagan — matn yozuvga moslandi
 for f in OLD:
     if 'Fotih' in f['title']:
@@ -48,6 +55,8 @@ AUDIO = {
     'Janoza namozida o‘qiladigan duo': [('*', {"h": 157})],
     'Salotul-Fotih (Fotih salovoti)': [('*', FATIH)],
     'Mezbon haqiga duo': [('*', {"h": 182})],
+    'Alloh muhabbatini so‘rash duosi': [('*', {"url": "file:src_audio/v3126.mp3", "who": "Siz yuborgan video yozuvi"})],
+    'Juma kuni asrdan keyin o‘qiladigan salovot': [('*', {"url": "file:src_audio/v3232.mp3", "seg": [6.8, 14.8], "who": "Siz yuborgan video (domla o‘qigan)"})],
     'Hidoyat, taqvo, poklik va behojatlik duosi': [('*', {"url": "https://media.dorar.net/1776313661.mp3", "seg": [197.7, 203.6], "who": "Dorar.net (ad-Durar as-Saniyya) yozuvi"})],
     'Yangi manzilga tushganda o‘qiladigan duo': [('*', {"q": "23:29"})],
     'Uxlashdan oldin o‘qiladigan duo (1)': [('*', {"h": 111})],
@@ -58,8 +67,7 @@ AUDIO = {
     'Jannatda Alloh jamolini ko‘rish duosi': [('*', {"h": 62})],
     'Ismi A’zam duosi': [('*', {"h": 65})],
     'Qarzdan qutulish va kambag‘allikdan panoh so‘rab (uxlashdan oldin) o‘qiladigan duo': [('*', {"h": 107})],
-    'Bomdoddan keyin o‘qiladigan istig‘for': [
-        ('أَسْتَغْفِرُ اللَّهَ الْعَظِيمَ الَّذِي لَا إِلَهَ إِلَّا هُوَ الْحَيَّ الْقَيُّومَ', {"h": 250})],
+    'Bomdoddan keyin o‘qiladigan istig‘for': [('*', {"url": "file:src_audio/v3148.mp3", "seg": [17.7, 30.4], "who": "Miftohiddin domla (siz yuborgan video)"})],
     'Muoz (r.a.)ga vasiyat qilingan duo': [('*', {"h": 59})],
     'G‘am-tashvish ketishi uchun duo': [('*', {"h": 120})],
     'Bir ish og‘irlik qilganida o‘qiladigan duo': [('*', {"h": 139})],

@@ -23,18 +23,21 @@
  {
   "sec": "Asosiy duolar",
   "title": "Alloh muhabbatini so‘rash duosi",
-  "ar": "اَللَّهُمَّ إِنِّي أَسْأَلُكَ حُبَّكَ، وَحُبَّ مَنْ يُحِبُّكَ، وَالْعَمَلَ الَّذِي يُبَلِّغُنِي حُبَّكَ. اَللَّهُمَّ اجْعَلْ حُبَّكَ أَحَبَّ إِلَيَّ مِنْ نَفْسِي، وَأَهْلِي، وَمِنَ الْمَاءِ الْبَارِدِ.",
-  "tr": "Аллоҳумма инний асъалука ҳуббака ва ҳубба ман юҳиббука вал-ъамалаллазий юбаллиғуний ҳуббак. Аллоҳуммажъал ҳуббака аҳабба илайя мин нафсий ва аҳлий ва минал-маъил-барид.",
-  "tarjima": "«Ey Allohim! Sendan O‘zingning muhabbatingni, Seni yaxshi ko‘radiganlarning muhabbatini va Sening muhabbatingga yetkazadigan amalni so‘rayman. Ey Allohim! O‘z muhabbatingni menga o‘z nafsimdan, ahlimdan va muzdek suvdan ham mahbubroq qilgin».",
+  "ar": "اَللَّهُمَّ إِنِّي أَسْأَلُكَ حُبَّكَ، وَحُبَّ مَنْ يُحِبُّكَ، وَالْعَمَلَ الَّذِي يُبَلِّغُنِي حُبَّكَ. اَللَّهُمَّ اجْعَلْ حُبَّكَ أَحَبَّ إِلَيَّ مِنْ نَفْسِي، وَمَالِي، وَأَهْلِي، وَمِنَ الْمَاءِ الْبَارِدِ.",
+  "tr": "Аллоҳумма инний асъалука ҳуббака ва ҳубба ман юҳиббука вал-ъамалаллазий юбаллиғуний ҳуббак. Аллоҳуммажъал ҳуббака аҳабба илайя мин нафсий ва малий ва аҳлий ва минал-маъил-барид.",
+  "tarjima": "«Ey Allohim! Sendan O‘zingning muhabbatingni, Seni yaxshi ko‘radiganlarning muhabbatini va Sening muhabbatingga yetkazadigan amalni so‘rayman. Ey Allohim! O‘z muhabbatingni menga o‘z nafsimdan, molimdan, ahlimdan va muzdek suvdan ham mahbubroq qilgin».",
   "fazilat": "Istalgan vaqtda o‘qiladi. Payg‘ambarimiz (s.a.v.) buni Dovud alayhissalomning duosi deganlar.",
   "manba": "Termiziy (Abu Dardo r.a. rivoyati).",
   "parts": [
    {
     "w": [
      0,
-     21
+     22
     ],
-    "src": null
+    "src": {
+     "url": "file:src_audio/v3126.mp3",
+     "who": "Siz yuborgan video yozuvi"
+    }
    }
   ],
   "id": 2
@@ -199,18 +202,16 @@
    {
     "w": [
      0,
-     9
-    ],
-    "src": {
-     "h": 250
-    }
-   },
-   {
-    "w": [
-     10,
      22
     ],
-    "src": null
+    "src": {
+     "url": "file:src_audio/v3148.mp3",
+     "seg": [
+      17.7,
+      30.4
+     ],
+     "who": "Miftohiddin domla (siz yuborgan video)"
+    }
    }
   ],
   "id": 10
@@ -1080,5 +1081,32 @@
    }
   ],
   "id": 48
+ },
+ {
+  "sec": "Salovot va zikrlar",
+  "title": "Juma kuni asrdan keyin o‘qiladigan salovot",
+  "ar": "اَللَّهُمَّ صَلِّ عَلَى سَيِّدِنَا مُحَمَّدٍ النَّبِيِّ الْأُمِّيِّ الْحَبِيبِ الْعَالِي الْقَدْرِ الْعَظِيمِ الْجَاهِ، وَعَلَى آلِهِ وَصَحْبِهِ وَسَلِّمْ.",
+  "tr": "Аллоҳумма солли ъала саййидина Муҳаммадин-набиййил-уммиййил ҳабибил ъалийил қодрил ъазиймил жоҳи, ва ъала олиҳи ва соҳбиҳи ва саллим.",
+  "tarjima": "«Allohim, sayyidimiz Muhammadga — ummiy Nabiyga, (Sening) habibingga, qadri oliy va martabasi buyuk Zotga hamda u zotning oilasi va sahobalariga salovot va salom yo‘llagin».",
+  "fazilat": "Juma kuni asr namozidan keyin shu salovotni 80 marta o‘qisa, Alloh taolo uning 80 yillik gunohlarini kechiradi. Videoda domla buni Jaloliddin Suyutiy hazratlaridan rivoyat qildilar; Imom G‘azzoliyning «Rasululloh alayhissalomning zikr va duolari» kitobida ham keltirilgan.\n\nBa’zi rivoyatlarda: o‘rnidan turmasdan o‘qiladi, deyilgan.\n\nJuma kuni salovotni ko‘paytirish sahih hadislarda tavsiya etilgan. Ammo aynan «80 marta — 80 yillik gunoh» haqidagi rivoyatni muhaddislar sanadi zaif deganlar; uni fazilat umidida o‘qish mumkin.",
+  "manba": "Jaloliddin Suyutiy rivoyati (videodagi domla so‘zidan); Imom G‘azzoliy, «Rasululloh alayhissalomning zikr va duolari».",
+  "rep": 80,
+  "parts": [
+   {
+    "w": [
+     0,
+     15
+    ],
+    "src": {
+     "url": "file:src_audio/v3232.mp3",
+     "seg": [
+      6.8,
+      14.8
+     ],
+     "who": "Siz yuborgan video (domla o‘qigan)"
+    }
+   }
+  ],
+  "id": 49
  }
 ]
