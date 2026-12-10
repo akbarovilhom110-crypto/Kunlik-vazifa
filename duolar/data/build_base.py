@@ -64,7 +64,7 @@ AUDIO = {
     'Yangi kiyim kiyganda o‘qiladigan duo': [('*', {"h": 5})],
     'Ilm va xotira uchun duo': [('*', {"q": "2:32"})],
     'Yaxshilikka muhtojlik duosi': [('*', {"q": "28:24"})],
-    'Jannatda Alloh jamolini ko‘rish duosi': [('*', {"h": 62})],
+    'Jannatda Alloh jamolini ko‘rish duosi': [('*', {"url": "file:src_audio/v3233.mp3", "who": "Siz yuborgan video yozuvi"})],
     'Ismi A’zam duosi': [('*', {"h": 65})],
     'Qarzdan qutulish va kambag‘allikdan panoh so‘rab (uxlashdan oldin) o‘qiladigan duo': [('*', {"h": 107})],
     'Bomdoddan keyin o‘qiladigan istig‘for': [('*', {"url": "file:src_audio/v3148.mp3", "seg": [17.7, 30.4], "who": "Miftohiddin domla (siz yuborgan video)"})],
