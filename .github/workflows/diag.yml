@@ -1,0 +1,21 @@
+name: diag
+on: workflow_dispatch
+jobs:
+  t:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - run: pip install -q torch torchaudio --index-url https://download.pytorch.org/whl/cpu && pip install -q stable-ts
+      - run: |
+          python - <<'PY'
+          import stable_whisper
+          model = stable_whisper.load_model('medium', device='cpu')
+          for f in ('v3232','v3126','v3148'):
+              p = f'duolar/data/src_audio/{f}.mp3'
+              for lang in ('ar','uz'):
+                  r = model.transcribe(p, language=lang, word_timestamps=True)
+                  print('=====', f, lang, flush=True)
+                  for s in r.segments:
+                      print(f'[{s.start:6.2f}-{s.end:6.2f}]', ' '.join(f'{w.word.strip()}@{w.start:.1f}' for w in s.words), flush=True)
+          PY
