@@ -46,4 +46,5 @@
 #46 G‘azab kelganda o‘qiladigan duo
 #47 Hamma duolarni jamlagan zikr
 #48 Ona haqiga duo
-TAYYOR: 48 ta duo, 23 tasida qori ovozi.
+#49 Juma kuni asrdan keyin o‘qiladigan salovot
+TAYYOR: 49 ta duo, 25 tasida qori ovozi.
