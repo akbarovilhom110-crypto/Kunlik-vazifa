@@ -140,7 +140,7 @@ public class MainActivity extends Activity {
                 case SpeechRecognizer.ERROR_NETWORK: case SpeechRecognizer.ERROR_NETWORK_TIMEOUT:
                     send("warn", "net"); break;
                 case SpeechRecognizer.ERROR_RECOGNIZER_BUSY:
-                    recreate(); break;
+                    resetRecognizer(); break;
                 default: break;
             }
             if (++restarts > 25) { listening = false; send("error", "stuck"); restoreBeep(); return; }
@@ -148,7 +148,7 @@ public class MainActivity extends Activity {
         }
     };
 
-    private void recreate() {
+    private void resetRecognizer() {
         try { if (sr != null) sr.destroy(); } catch (Exception ignored) {}
         sr = null;
     }
@@ -161,7 +161,7 @@ public class MainActivity extends Activity {
         if (!SpeechRecognizer.isRecognitionAvailable(this)) { listening = false; send("error", "none"); return; }
         if (sr == null) { sr = createRecognizer(); sr.setRecognitionListener(listener); }
         try { sr.startListening(recognizerIntent()); }
-        catch (Exception ex) { recreate(); again(300); }
+        catch (Exception ex) { resetRecognizer(); again(300); }
     }
 
     /** Har qayta ishga tushishda chiqadigan «dit» tovushini o'chirib turamiz */
@@ -252,7 +252,7 @@ public class MainActivity extends Activity {
 
     @Override protected void onDestroy() {
         doStop();
-        recreate();
+        resetRecognizer();
         if (web != null) { web.destroy(); web = null; }
         super.onDestroy();
     }
