@@ -1,0 +1,51 @@
+Shrift: Amiri Quran
+  uz tarjima: 55 Muhammad Sodiq Muhammad Yusuf (Latin)  Muhammad Sodiq Muhammad Yusuf
+  uz tarjima: 101 Alauddin Mansour Alauddin Mansour
+  uz tarjima: 127 Muhammad Sodik Muhammad Yusuf Muhammad Sodik Muhammad Yusuf
+Tarjima: 55 Muhammad Sodiq Muhammad Yusuf (Latin) 
+  qdc reciter 9: Mohamed Siddiq al-Minshawi Mohamed Siddiq al-Minshawi Murattal
+  qdc reciter 168: Mohamed Siddiq al-Minshawi Mohamed Siddiq al-Minshawi Kids repeat
+  v4 reciter 9: Muhammad Siddiq al-Minshawi Muhammad Siddiq al-Minshawi Murattal
+  v4 reciter 168: Muhammad Siddiq al-Minshawi(with kids) محمد صديق المنشاوي Kids repeat
+Minshoviy manbalari: [('qdc', 9), ('qdc', 168), ('v4', 9), ('v4', 168)]
+78 An-Naba: 40 oyat, ovoz 309s, vaqtsiz oyat 0, so'z vaqti 40
+79 An-Nazi'at: 46 oyat, ovoz 293s, vaqtsiz oyat 0, so'z vaqti 46
+80 'Abasa: 42 oyat, ovoz 233s, vaqtsiz oyat 0, so'z vaqti 42
+81 At-Takwir: 29 oyat, ovoz 161s, vaqtsiz oyat 0, so'z vaqti 29
+82 Al-Infitar: 19 oyat, ovoz 125s, vaqtsiz oyat 0, so'z vaqti 19
+83 Al-Mutaffifin: 36 oyat, ovoz 281s, vaqtsiz oyat 0, so'z vaqti 36
+  84:21: tajvid so'zlari 7 != 6 — oddiy matn ishlatiladi
+84 Al-Inshiqaq: 25 oyat, ovoz 174s, vaqtsiz oyat 0, so'z vaqti 25
+85 Al-Buruj: 22 oyat, ovoz 175s, vaqtsiz oyat 0, so'z vaqti 22
+86 At-Tariq: 17 oyat, ovoz 100s, vaqtsiz oyat 0, so'z vaqti 17
+87 Al-A'la: 19 oyat, ovoz 112s, vaqtsiz oyat 0, so'z vaqti 19
+88 Al-Ghashiyah: 26 oyat, ovoz 147s, vaqtsiz oyat 0, so'z vaqti 26
+89 Al-Fajr: 30 oyat, ovoz 221s, vaqtsiz oyat 0, so'z vaqti 30
+90 Al-Balad: 20 oyat, ovoz 127s, vaqtsiz oyat 0, so'z vaqti 20
+91 Ash-Shams: 15 oyat, ovoz 94s, vaqtsiz oyat 0, so'z vaqti 15
+92 Al-Layl: 21 oyat, ovoz 123s, vaqtsiz oyat 0, so'z vaqti 21
+93 Ad-Duhaa: 11 oyat, ovoz 65s, vaqtsiz oyat 0, so'z vaqti 11
+94 Ash-Sharh: 8 oyat, ovoz 39s, vaqtsiz oyat 0, so'z vaqti 8
+95 At-Tin: 8 oyat, ovoz 51s, vaqtsiz oyat 0, so'z vaqti 8
+  96:19: tajvid so'zlari 6 != 5 — oddiy matn ishlatiladi
+96 Al-'Alaq: 19 oyat, ovoz 108s, vaqtsiz oyat 0, so'z vaqti 19
+97 Al-Qadr: 5 oyat, ovoz 43s, vaqtsiz oyat 0, so'z vaqti 5
+98 Al-Bayyinah: 8 oyat, ovoz 150s, vaqtsiz oyat 0, so'z vaqti 8
+99 Az-Zalzalah: 8 oyat, ovoz 58s, vaqtsiz oyat 0, so'z vaqti 8
+  100:9: tajvid so'zlari 8 != 7 — oddiy matn ishlatiladi
+100 Al-'Adiyat: 11 oyat, ovoz 61s, vaqtsiz oyat 0, so'z vaqti 11
+101 Al-Qari'ah: 11 oyat, ovoz 58s, vaqtsiz oyat 0, so'z vaqti 11
+102 At-Takathur: 8 oyat, ovoz 45s, vaqtsiz oyat 0, so'z vaqti 8
+103 Al-'Asr: 3 oyat, ovoz 22s, vaqtsiz oyat 0, so'z vaqti 3
+104 Al-Humazah: 9 oyat, ovoz 52s, vaqtsiz oyat 0, so'z vaqti 9
+105 Al-Fil: 5 oyat, ovoz 33s, vaqtsiz oyat 0, so'z vaqti 5
+106 Quraysh: 4 oyat, ovoz 29s, vaqtsiz oyat 0, so'z vaqti 4
+107 Al-Ma'un: 7 oyat, ovoz 37s, vaqtsiz oyat 0, so'z vaqti 7
+108 Al-Kawthar: 3 oyat, ovoz 16s, vaqtsiz oyat 0, so'z vaqti 3
+109 Al-Kafirun: 6 oyat, ovoz 41s, vaqtsiz oyat 0, so'z vaqti 6
+110 An-Nasr: 3 oyat, ovoz 28s, vaqtsiz oyat 0, so'z vaqti 3
+111 Al-Masad: 5 oyat, ovoz 32s, vaqtsiz oyat 0, so'z vaqti 5
+112 Al-Ikhlas: 4 oyat, ovoz 14s, vaqtsiz oyat 0, so'z vaqti 4
+113 Al-Falaq: 5 oyat, ovoz 25s, vaqtsiz oyat 0, so'z vaqti 5
+114 An-Nas: 6 oyat, ovoz 28s, vaqtsiz oyat 0, so'z vaqti 6
+TAYYOR: 37 sura, ovoz jami 61.8 daqiqa
