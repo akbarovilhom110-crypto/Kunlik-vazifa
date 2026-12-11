@@ -14,7 +14,6 @@ Minshoviy manbalari: [('qdc', 9), ('qdc', 168), ('v4', 9), ('v4', 168)]
 81 At-Takwir: 29 oyat, ovoz 161s, vaqtsiz oyat 0, so'z vaqti 29
 82 Al-Infitar: 19 oyat, ovoz 125s, vaqtsiz oyat 0, so'z vaqti 19
 83 Al-Mutaffifin: 36 oyat, ovoz 281s, vaqtsiz oyat 0, so'z vaqti 36
-  84:21: tajvid so'zlari 7 != 6 — oddiy matn ishlatiladi
 84 Al-Inshiqaq: 25 oyat, ovoz 174s, vaqtsiz oyat 0, so'z vaqti 25
 85 Al-Buruj: 22 oyat, ovoz 175s, vaqtsiz oyat 0, so'z vaqti 22
 86 At-Tariq: 17 oyat, ovoz 100s, vaqtsiz oyat 0, so'z vaqti 17
@@ -27,12 +26,10 @@ Minshoviy manbalari: [('qdc', 9), ('qdc', 168), ('v4', 9), ('v4', 168)]
 93 Ad-Duhaa: 11 oyat, ovoz 65s, vaqtsiz oyat 0, so'z vaqti 11
 94 Ash-Sharh: 8 oyat, ovoz 39s, vaqtsiz oyat 0, so'z vaqti 8
 95 At-Tin: 8 oyat, ovoz 51s, vaqtsiz oyat 0, so'z vaqti 8
-  96:19: tajvid so'zlari 6 != 5 — oddiy matn ishlatiladi
 96 Al-'Alaq: 19 oyat, ovoz 108s, vaqtsiz oyat 0, so'z vaqti 19
 97 Al-Qadr: 5 oyat, ovoz 43s, vaqtsiz oyat 0, so'z vaqti 5
 98 Al-Bayyinah: 8 oyat, ovoz 150s, vaqtsiz oyat 0, so'z vaqti 8
 99 Az-Zalzalah: 8 oyat, ovoz 58s, vaqtsiz oyat 0, so'z vaqti 8
-  100:9: tajvid so'zlari 8 != 7 — oddiy matn ishlatiladi
 100 Al-'Adiyat: 11 oyat, ovoz 61s, vaqtsiz oyat 0, so'z vaqti 11
 101 Al-Qari'ah: 11 oyat, ovoz 58s, vaqtsiz oyat 0, so'z vaqti 11
 102 At-Takathur: 8 oyat, ovoz 45s, vaqtsiz oyat 0, so'z vaqti 8
