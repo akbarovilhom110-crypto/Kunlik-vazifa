@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Amma pora</title>
+<style>
+@font-face{font-family:Q;src:url(fonts/quran.ttf) format('truetype');font-display:swap}
+:root{--bg:#f7f4ec;--card:#fff;--ink:#1d2a2f;--mut:#6b7a80;--pri:#0E4D64;--pri2:#137a8f;--gold:#E2B54C;--ok:#1f9d55;--err:#d63c3c;--line:#e6dfcc;--qs:30px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+.hide{display:none!important}
+header{position:sticky;top:0;z-index:5;background:var(--pri);color:#fff;padding:12px 14px calc(12px);display:flex;align-items:center;gap:10px;box-shadow:0 2px 10px rgba(0,0,0,.15)}
+header h1{font-size:18px;margin:0;flex:1;line-height:1.2}
+header h1 small{display:block;font-weight:400;opacity:.8;font-size:12px}
+header .ib{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-size:20px}
+header .ib:active{background:rgba(255,255,255,.15)}
+/* Ro'yxat */
+#list{padding:10px 12px 90px}
+.tools{display:flex;gap:8px;margin:4px 0 10px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 12px;font-size:13px}
+.chip.on{background:var(--pri);border-color:var(--pri);color:#fff}
+.sura{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:8px}
+.sura .no{width:38px;height:38px;flex:none;display:grid;place-items:center;border-radius:10px;background:#eef5f6;color:var(--pri);font-weight:700}
+.sura .nm{flex:1;min-width:0}
+.sura .nm b{display:block}
+.sura .nm span{font-size:12px;color:var(--mut)}
+.sura .ar{font-family:Q,serif;font-size:24px;color:var(--pri)}
+.bar{height:4px;background:#eee;border-radius:3px;margin-top:5px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--ok)}
+.badge{font-size:11px;background:#fde8e8;color:var(--err);border-radius:999px;padding:1px 7px;margin-left:6px}
+/* Sura */
+#read{padding:6px 10px 200px}
+.page{background:#fffdf6;border:1px solid var(--line);border-radius:16px;padding:14px 12px 18px;box-shadow:0 1px 0 rgba(0,0,0,.03)}
+.head{text-align:center;margin:2px 0 6px}
+.head .t{display:inline-block;font-family:Q,serif;font-size:26px;color:var(--pri);border:2px solid var(--gold);border-radius:12px;padding:0 22px;background:#fff8e6}
+.bsm{text-align:center;font-family:Q,serif;font-size:calc(var(--qs) * .9);margin:6px 0 4px}
+.mus{direction:rtl;text-align:justify;text-align-last:center;font-family:Q,serif;font-size:var(--qs);line-height:2.25;word-spacing:2px}
+.ay{display:inline}
+.blk .ay{display:block;text-align:right;padding:6px 0 8px;border-bottom:1px dashed var(--line)}
+.trn{display:none;direction:ltr;text-align:left;font:14px/1.5 system-ui,sans-serif;color:#45545a;margin-top:2px}
+.blk .trn{display:block}
+.w{border-radius:6px;transition:color .2s,background .2s;padding:0 1px}
+.w.cur{background:rgba(226,181,76,.35)}
+.w.play{background:rgba(19,122,143,.18)}
+.end{display:inline-grid;place-items:center;min-width:1.25em;height:1.25em;margin:0 3px;font-size:.62em;line-height:1;color:var(--pri);border:1.5px solid var(--gold);border-radius:50%;background:#fff8e6;font-family:system-ui,sans-serif;vertical-align:middle;padding:0 2px}
+.ay.erra .end{border-color:var(--err);background:#fde8e8;color:var(--err)}
+.ay.oka .end{border-color:var(--ok);background:#e5f6ec;color:var(--ok)}
+.ay.now .end{box-shadow:0 0 0 4px rgba(226,181,76,.35)}
+/* Yashirish rejimi */
+.memo .w:not(.ok):not(.err):not(.show){color:transparent!important;background:linear-gradient(transparent 62%,#ece5d2 62%,#ece5d2 78%,transparent 78%)}
+.memo .w:not(.ok):not(.err):not(.show) *{color:transparent!important}
+.w.err{text-decoration:underline wavy var(--err);text-decoration-thickness:2px;text-underline-offset:10px;background:rgba(214,60,60,.08)}
+/* Tajvid ranglari */
+.tj .ham_wasl,.tj .slnt,.tj .laam_shamsiyah{color:#9a9a9a}
+.tj .madda_normal{color:#537FFF}.tj .madda_permissible{color:#4050FF}.tj .madda_necessary{color:#000EBC}.tj .madda_obligatory{color:#2144C1}
+.tj .qalaqah{color:#DD0008}.tj .ikhafa_shafawi{color:#D500B7}.tj .ikhafa{color:#9400A8}.tj .iqlab{color:#26BFFD}
+.tj .idgham_shafawi{color:#58B800}.tj .idgham_ghunnah{color:#169777}.tj .idgham_wo_ghunnah{color:#169200}
+.tj .idgham_mutajanisayn,.tj .idgham_mutaqaribayn{color:#A1A1A1}.tj .ghunnah{color:#FF7E1E}
+/* Pastki panel */
+.dock{position:fixed;left:0;right:0;bottom:0;z-index:6;padding:8px 10px calc(10px + env(safe-area-inset-bottom));background:linear-gradient(transparent,rgba(247,244,236,.96) 30%)}
+.status{display:flex;align-items:center;gap:8px;margin:0 4px 6px;font-size:12.5px;color:var(--mut);min-height:20px}
+.status .dot{width:9px;height:9px;border-radius:50%;background:#bbb;flex:none}
+.status.on .dot{background:#e03b3b;animation:pulse 1.2s infinite}
+.status .heard{direction:rtl;font-family:Q,serif;font-size:16px;color:var(--ink);overflow:hidden;white-space:nowrap;text-overflow:ellipsis;flex:1;text-align:left}
+@keyframes pulse{50%{opacity:.35}}
+.row{display:flex;align-items:center;gap:8px}
+.pill{background:#fff;border:1px solid var(--line);border-radius:999px;height:42px;min-width:42px;padding:0 12px;display:grid;place-items:center;font-size:13px;box-shadow:0 2px 8px rgba(0,0,0,.06)}
+.pill.on{background:var(--pri);color:#fff;border-color:var(--pri)}
+.mic{margin-left:auto;width:64px;height:64px;border-radius:50%;background:linear-gradient(135deg,#3fd38a,#13a86b);color:#fff;font-size:28px;display:grid;place-items:center;box-shadow:0 8px 20px -6px rgba(19,168,107,.7)}
+.mic.on{background:linear-gradient(135deg,#ff6b6b,#d63c3c);box-shadow:0 8px 20px -6px rgba(214,60,60,.7)}
+.mic.busy{background:linear-gradient(135deg,#79a9b8,#0E4D64)}
+/* Varaqlar */
+.sheet{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.35);display:flex;align-items:flex-end}
+.sheet>div{background:#fff;width:100%;max-height:82vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px 16px calc(18px + env(safe-area-inset-bottom))}
+.sheet h3{margin:0 0 10px;font-size:17px}
+.leg{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;font-size:13px}
+.leg span{display:flex;align-items:center;gap:6px}
+.leg i{width:14px;height:14px;border-radius:4px;flex:none}
+.opt{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid #f0ebe0}
+.opt .seg{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.erri{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #f0ebe0}
+.erri .tx{flex:1;direction:rtl;font-family:Q,serif;font-size:20px;line-height:1.9}
+.erri .tx .bad{color:var(--err);text-decoration:underline wavy var(--err)}
+.erri small{display:block;direction:ltr;font-family:system-ui,sans-serif;color:var(--mut);font-size:12px}
+.toast{position:fixed;left:50%;bottom:150px;transform:translateX(-50%);z-index:30;background:#1d2a2f;color:#fff;border-radius:12px;padding:9px 14px;font-size:13.5px;max-width:88vw;text-align:center;opacity:0;pointer-events:none;transition:opacity .25s}
+.toast.show{opacity:.95}
+.banner{background:#fff3d6;border:1px solid #f0d58d;color:#6b5414;border-radius:12px;padding:10px 12px;font-size:13px;margin:8px 0}
+.banner button{text-decoration:underline;color:var(--pri);font-weight:600}
+.btn{background:var(--pri);color:#fff;border-radius:12px;padding:10px 16px;font-weight:600}
+.btn.l{background:#eef5f6;color:var(--pri)}
+</style>
+</head>
+<body>
+<header id="hdr">
+  <button class="ib hide" id="back" aria-label="Orqaga">←</button>
+  <h1 id="ttl">Amma pora<small>Tajvidli · Minshoviy qiroati</small></h1>
+  <button class="ib hide" id="errsBtn" aria-label="Xatolar">⚠</button>
+  <button class="ib" id="setBtn" aria-label="Sozlamalar">⚙</button>
+</header>
+
+<main id="list"></main>
+<main id="read" class="hide"></main>
+
+<div class="dock hide" id="dock">
+  <div class="status" id="status"><span class="dot"></span><span id="stx">Mikrofonni bosing va yoddan o‘qing</span><span class="heard" id="heard"></span></div>
+  <div class="row">
+    <button class="pill" id="bErr">Xatolar</button>
+    <button class="pill" id="bTj" aria-label="Tajvid">🎨</button>
+    <button class="pill" id="bHide" aria-label="Yashirish">👁</button>
+    <button class="pill" id="bPrev" aria-label="Oldingi oyat">‹</button>
+    <button class="pill" id="bPlay" aria-label="Tinglash">▶</button>
+    <button class="mic" id="mic" aria-label="Mikrofon">🎙</button>
+  </div>
+</div>
+
+<div class="sheet hide" id="sheet"><div id="sheetIn"></div></div>
+<div class="toast" id="toast"></div>
+<audio id="au" preload="auto"></audio>
+
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const AB = window.AndroidBridge || null;
+const store = {
+  get(k, d){ try{ const v = localStorage.getItem('amma_' + k); return v == null ? d : JSON.parse(v); }catch(e){ return d; } },
+  set(k, v){ try{ localStorage.setItem('amma_' + k, JSON.stringify(v)); }catch(e){} }
+};
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const AR = n => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
+let toastT; function toast(m, ms = 2600){ const t = $('toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), ms); }
+
+/* ---------- Sozlamalar va holat ---------- */
+const S = Object.assign({ tj: true, tr: false, fs: 30, rep: 1, auto: true, strict: 'soft', order: 'asc', memo: true }, store.get('set', {}));
+const saveS = () => store.set('set', S);
+let errs = store.get('errs', {});      // "78:5" -> {c, t, w:[so'z indekslari]}
+let mem = store.get('mem', {});        // "78:5" -> true (xatosiz o'qilgan)
+let DATA = null, SURA = null, W = [];  // W — joriy suraning barcha so'zlari (tekis ro'yxat)
+
+const TJ = [['madda_normal','Madd tabiiy (2)','#537FFF'],['madda_permissible','Madd jo‘iz (2–4–6)','#4050FF'],['madda_obligatory','Madd vojib (4–5)','#2144C1'],
+  ['madda_necessary','Madd lozim (6)','#000EBC'],['ghunnah','G‘unna (2)','#FF7E1E'],['qalaqah','Qalqala','#DD0008'],['ikhafa','Ixfo','#9400A8'],
+  ['ikhafa_shafawi','Ixfoi shafaviy','#D500B7'],['iqlab','Iqlob','#26BFFD'],['idgham_ghunnah','Idg‘om (g‘unnali)','#169777'],
+  ['idgham_wo_ghunnah','Idg‘om (g‘unnasiz)','#169200'],['idgham_shafawi','Idg‘omi shafaviy','#58B800'],
+  ['idgham_mutajanisayn','Idg‘omi mutajonisayn','#A1A1A1'],['idgham_mutaqaribayn','Idg‘omi mutaqoribayn','#A1A1A1'],
+  ['ham_wasl','Hamzai vasl (o‘qilmaydi)','#9a9a9a'],['laam_shamsiyah','Lomi shamsiya','#9a9a9a'],['slnt','O‘qilmaydigan harf','#9a9a9a']];
+
+function applyS(){
+  document.documentElement.style.setProperty('--qs', S.fs + 'px');
+  const r = $('read'); r.classList.toggle('tj', S.tj); r.classList.toggle('memo', S.memo); r.classList.toggle('blk', S.tr);
+  $('bTj').classList.toggle('on', S.tj); $('bHide').classList.toggle('on', S.memo);
+}
+
+/* ---------- Arabcha matnni solishtirish uchun soddalashtirish ---------- */
+function norm(s){
+  return String(s)
+    .replace(/[ؐ-ًؚ-ٰٟۖ-ۭـࣰ-ࣿ]/g, '')
+    .replace(/[ٱأإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/ؤ/g, 'و').replace(/ئ/g, 'ي').replace(/ء/g, '')
+    .replace(/[^ء-ي]/g, '');
+}
+function lev(a, b){
+  if(a === b) return 0;
+  const m = a.length, n = b.length; if(!m) return n; if(!n) return m;
+  let p = Array.from({length: n + 1}, (_, j) => j);
+  for(let i = 1; i <= m; i++){
+    const c = [i];
+    for(let j = 1; j <= n; j++) c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    p = c;
+  }
+  return p[n];
+}
+function sim(h, w){
+  // w: {n: uthmoniy-sodda, m: imlo-sodda}
+  let best = 0;
+  if(h.startsWith('ال') && h.length > 3) h = h.slice(2);
+  for(let t of [w.m, w.n]){
+    if(!t) continue;
+    if(t.startsWith('ال') && t.length > 3) t = t.slice(2);
+    let r = 1 - lev(h, t) / Math.max(h.length, t.length);
+    // «و/ف/ب/ل» qo'shimchasi ajralib yoki qo'shilib tanilishi mumkin
+    if(r < 0.8 && /^[وفبل]/.test(t) && t.length > 2){ const t2 = t.slice(1); r = Math.max(r, 1 - lev(h, t2) / Math.max(h.length, t2.length) - 0.05); }
+    if(r < 0.8 && /^[وفبل]/.test(h) && h.length > 2){ const h2 = h.slice(1); r = Math.max(r, 1 - lev(h2, t) / Math.max(h2.length, t.length) - 0.05); }
+    best = Math.max(best, r);
+  }
+  return best;
+}
+
+/* ---------- Ma'lumot ---------- */
+async function load(){
+  try{
+    DATA = await (await fetch('quran.json')).json();
+  }catch(e){
+    $('list').innerHTML = '<div class="banner">Ma’lumot topilmadi (quran.json). Ilovani yangilang.</div>'; return;
+  }
+  renderList();
+  const last = store.get('last', null);
+  if(last && location.hash === '#s' + last) openSura(last);
+}
+
+/* ---------- Ro'yxat ---------- */
+function suraStats(s){
+  let m = 0, e = 0;
+  for(const a of s.ayahs){ const k = s.n + ':' + a.n; if(mem[k]) m++; if(errs[k]) e++; }
+  return {m, e, all: s.ayahs.length};
+}
+function renderList(){
+  const L = $('list');
+  const ss = DATA.suras.slice(); if(S.order === 'desc') ss.reverse();
+  const tot = DATA.suras.reduce((a, s) => a + s.ayahs.length, 0), mm = Object.keys(mem).filter(k => mem[k]).length;
+  L.innerHTML = `
+    <div class="tools">
+      <button class="chip ${S.order === 'asc' ? 'on' : ''}" data-o="asc">Naba’ → Nos</button>
+      <button class="chip ${S.order === 'desc' ? 'on' : ''}" data-o="desc">Nos → Naba’</button>
+      <span class="chip">Yodlangan: ${mm} / ${tot} oyat</span>
+    </div>
+    ${AB ? '' : '<div class="banner">Mikrofon bilan tekshirish faqat telefondagi ilovada ishlaydi.</div>'}
+    ${ss.map(s => { const st = suraStats(s); return `
+    <div class="sura" data-s="${s.n}">
+      <div class="no">${s.n}</div>
+      <div class="nm"><b>${esc(s.simple)}${st.e ? `<span class="badge">${st.e} xato</span>` : ''}</b>
+        <span>${esc(s.name || '')} · ${s.ayahs.length} oyat · ${s.place === 'madinah' ? 'Madaniy' : 'Makkiy'}</span>
+        <div class="bar"><i style="width:${Math.round(st.m / st.all * 100)}%"></i></div></div>
+      <div class="ar">${esc(s.ar)}</div>
+    </div>`; }).join('')}`;
+  L.querySelectorAll('.chip[data-o]').forEach(b => b.onclick = () => { S.order = b.dataset.o; saveS(); renderList(); });
+  L.querySelectorAll('.sura').forEach(el => el.onclick = () => openSura(+el.dataset.s));
+}
+
+/* ---------- Sura sahifasi ---------- */
+function openSura(n){
+  stopAll();
+  SURA = DATA.suras.find(s => s.n === n); if(!SURA) return;
+  store.set('last', n); history.replaceState(null, '', '#s' + n);
+  $('list').classList.add('hide'); $('read').classList.remove('hide'); $('dock').classList.remove('hide');
+  $('back').classList.remove('hide'); $('errsBtn').classList.remove('hide');
+  $('ttl').innerHTML = `${esc(SURA.simple)} <small>${SURA.n}-sura · ${SURA.ayahs.length} oyat · Minshoviy</small>`;
+  W = [];
+  const html = SURA.ayahs.map((a, ai) => {
+    const ws = a.w.map((w, wi) => {
+      const g = W.length;
+      W.push({a: ai, w: wi, n: norm(w.t.map(x => x[1]).join('')), m: norm(w.i), st: ''});
+      const inner = w.t.map(([c, t]) => c ? `<span class="${c}">${esc(t)}</span>` : esc(t)).join('');
+      return `<span class="w" data-g="${g}">${inner}</span>`;
+    }).join(' ');
+    const k = SURA.n + ':' + a.n;
+    return `<span class="ay ${errs[k] ? 'erra' : mem[k] ? 'oka' : ''}" data-a="${ai}">${ws} <span class="end" data-a="${ai}">${AR(a.n)}</span><span class="trn">${a.n}. ${esc(a.tr || '')}</span> </span>`;
+  }).join('');
+  $('read').innerHTML = `<div class="page">
+      <div class="head"><span class="t">سُورَةُ ${esc(SURA.ar)}</span></div>
+      <div class="bsm">بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</div>
+      <div class="mus" id="mus">${html}</div>
+    </div>
+    <p style="text-align:center;color:var(--mut);font-size:12.5px;margin:12px 0">Oyat raqamini bossangiz — Minshoviy o‘qiydi. So‘zni bossangiz — ko‘rinadi.</p>`;
+  W.forEach((w, i) => w.el = document.querySelector(`.w[data-g="${i}"]`));
+  $('mus').onclick = e => {
+    const end = e.target.closest('.end');
+    if(end){ playAyahs(+end.dataset.a, +end.dataset.a, 1); return; }
+    const w = e.target.closest('.w');
+    if(w && S.memo){ w.classList.toggle('show'); }
+  };
+  $('au').src = SURA.audio || '';
+  setPos(0); applyS(); scrollTo(0, 0);
+  if(!SURA.audio) toast('Bu suraning ovozi topilmadi');
+}
+function backToList(){
+  stopAll(); SURA = null; history.replaceState(null, '', '#');
+  $('read').classList.add('hide'); $('dock').classList.add('hide'); $('list').classList.remove('hide');
+  $('back').classList.add('hide'); $('errsBtn').classList.add('hide');
+  $('ttl').innerHTML = 'Amma pora<small>Tajvidli · Minshoviy qiroati</small>';
+  renderList();
+}
+window.__back = () => { if(!$('sheet').classList.contains('hide')){ closeSheet(); return true; } if(SURA){ backToList(); return true; } return false; };
+
+/* Joriy o'rin (keyingi o'qilishi kerak bo'lgan so'z) */
+let pos = 0, uttStart = 0, passErr = new Set();
+function setPos(g){
+  pos = Math.max(0, Math.min(g, W.length)); uttStart = pos;
+  document.querySelectorAll('.ay.now').forEach(x => x.classList.remove('now'));
+  document.querySelectorAll('.w.cur').forEach(x => x.classList.remove('cur'));
+  if(pos < W.length){
+    const a = document.querySelector(`.ay[data-a="${W[pos].a}"]`); a && a.classList.add('now');
+    if(!S.memo) W[pos].el.classList.add('cur');
+  }
+}
+function scrollToWord(g){
+  const el = W[g] && W[g].el; if(!el) return;
+  const r = el.getBoundingClientRect();
+  if(r.top < 90 || r.bottom > innerHeight - 170) el.scrollIntoView({block: 'center', behavior: 'smooth'});
+}
+function ayahRange(ai){ let s = -1, e = -1; W.forEach((w, i) => { if(w.a === ai){ if(s < 0) s = i; e = i; } }); return [s, e]; }
+function resetAyah(ai){
+  const [s, e] = ayahRange(ai);
+  for(let i = s; i <= e; i++){ W[i].st = ''; W[i].el.classList.remove('ok', 'err', 'show'); }
+}
+
+/* ---------- Tekislash: tanilgan so'zlar ↔ kutilgan so'zlar ---------- */
+function align(hyp, from){
+  const H = hyp.map(norm).filter(Boolean);
+  const n = H.length, E = W.slice(from, Math.min(W.length, from + n + 6)), m = E.length;
+  if(!n || !m) return {ops: [], used: 0};
+  const thr = S.strict === 'hard' ? 0.66 : 0.55;
+  const D = [], P = [];
+  for(let i = 0; i <= n; i++){ D.push(new Float64Array(m + 1)); P.push(new Int8Array(m + 1)); }
+  for(let j = 1; j <= m; j++){ D[0][j] = -1.1 * j; P[0][j] = 2; }       // boshida so'z tashlab ketilgan
+  for(let i = 1; i <= n; i++){ D[i][0] = 0; P[i][0] = 3; }              // boshidagi ortiqcha (a’uzu, basmala)
+  const SIM = [];
+  for(let i = 1; i <= n; i++){
+    SIM[i] = [];
+    for(let j = 1; j <= m; j++){
+      const s = sim(H[i - 1], E[j - 1]); SIM[i][j] = s;
+      const d = D[i - 1][j - 1] + (s >= thr ? 1 + s : -1);
+      const del = D[i][j - 1] - 1.1, ins = D[i - 1][j] - 0.6;
+      if(d >= del && d >= ins){ D[i][j] = d; P[i][j] = 1; }
+      else if(del >= ins){ D[i][j] = del; P[i][j] = 2; }
+      else { D[i][j] = ins; P[i][j] = 3; }
+    }
+  }
+  // Oxiri erkin: eng yaxshi (i, j)
+  let bi = n, bj = 0, bv = -1e9;
+  for(let i = 0; i <= n; i++) for(let j = 0; j <= m; j++){ const v = D[i][j] - (n - i) * 0.6; if(v > bv){ bv = v; bi = i; bj = j; } }
+  const ops = new Array(bj).fill(null);
+  let i = bi, j = bj;
+  while(j > 0){
+    const p = P[i][j];
+    if(p === 1){ ops[j - 1] = SIM[i][j] >= thr ? 'ok' : 'sub'; i--; j--; }
+    else if(p === 2){ ops[j - 1] = 'del'; j--; }
+    else { i--; if(i < 0) break; }
+  }
+  // Oxirgi to'g'ri so'zdan keyingi «tashlab ketilgan»lar hali o'qilmagan bo'lishi mumkin
+  let last = ops.lastIndexOf('ok');
+  return {ops: ops.slice(0, last + 1), used: last + 1};
+}
+
+/* ---------- Mikrofon ---------- */
+let listening = false, correcting = false;
+function setMic(state){
+  listening = state === 'on';
+  $('mic').classList.toggle('on', state === 'on'); $('mic').classList.toggle('busy', state === 'busy');
+  $('mic').textContent = state === 'on' ? '■' : state === 'busy' ? '🔊' : '🎙';
+  $('status').classList.toggle('on', state === 'on');
+}
+function startListen(){
+  if(!AB){ toast('Mikrofon faqat telefondagi ilovada ishlaydi'); return; }
+  stopAudio();
+  if(pos >= W.length) setPos(0);
+  passErr = new Set();
+  setMic('on'); $('stx').textContent = 'Tinglayapman… yoddan o‘qing'; $('heard').textContent = '';
+  AB.startListen();
+}
+function stopListen(msg){
+  if(AB) AB.stopListen();
+  setMic('off'); if(msg !== false) $('stx').textContent = msg || 'To‘xtatildi'; $('heard').textContent = '';
+}
+$('mic').onclick = () => {
+  if(correcting){ cancelCorrect(); return; }
+  listening ? stopListen() : startListen();
+};
+
+function mark(g, st){
+  const w = W[g]; if(!w) return;
+  w.st = st; w.el.classList.remove('ok', 'err', 'cur');
+  if(st) w.el.classList.add(st === 'ok' ? 'ok' : 'err');
+}
+function previewPartial(text){
+  // Faqat ko'rsatish: mos kelgan so'zlarni ochib boramiz (xato belgilamaymiz)
+  const {ops} = align(text.split(/\s+/), uttStart);
+  ops.forEach((o, k) => { const g = uttStart + k; if(o === 'ok' && !W[g].st) W[g].el.classList.add('show'); });
+  if(ops.length) scrollToWord(uttStart + ops.length - 1);
+}
+function commitFinal(text){
+  document.querySelectorAll('.w.show').forEach(el => { const g = +el.dataset.g; if(!W[g].st) el.classList.remove('show'); });
+  const {ops} = align(text.split(/\s+/), uttStart);
+  if(!ops.length) return;
+  const bad = [];
+  ops.forEach((o, k) => {
+    const g = uttStart + k, w = W[g];
+    let isErr = o !== 'ok';
+    // Yumshoq rejim: 1–2 harfli so'z tashlab ketilsa (tanish xizmati ko'pincha yutib yuboradi) — xato emas
+    if(isErr && o === 'del' && S.strict !== 'hard' && w.m.length <= 2) isErr = false;
+    mark(g, isErr ? 'err' : 'ok');
+    if(isErr) bad.push(g);
+  });
+  const end = uttStart + ops.length;
+  // Tugagan oyatlarni yashil / qizil qilamiz
+  const firstA = W[uttStart].a, lastA = W[end - 1].a;
+  for(let ai = firstA; ai <= lastA; ai++){
+    const [s, e] = ayahRange(ai);
+    if(e >= end) break; // oyat hali tugamadi
+    finishAyah(ai, s, e);
+  }
+  bad.forEach(g => passErr.add(W[g].a));
+  setPos(end);
+  if(bad.length){
+    const ai = W[bad[0]].a;
+    saveErr(ai, bad.filter(g => W[g].a === ai));
+    if(S.auto) startCorrect(ai);
+  }
+  if(pos >= W.length && !correcting) suraDone();
+}
+function finishAyah(ai, s, e){
+  const k = SURA.n + ':' + SURA.ayahs[ai].n, el = document.querySelector(`.ay[data-a="${ai}"]`);
+  let bad = false; for(let i = s; i <= e; i++) if(W[i].st === 'err') bad = true;
+  if(!bad && !passErr.has(ai)){ mem[k] = true; el.classList.add('oka'); el.classList.remove('erra'); }
+  else { el.classList.add('erra'); el.classList.remove('oka'); }
+  store.set('mem', mem);
+}
+function saveErr(ai, gs){
+  const k = SURA.n + ':' + SURA.ayahs[ai].n;
+  const e = errs[k] || {c: 0, w: []};
+  e.c++; e.t = Date.now(); e.w = [...new Set([...e.w, ...gs.map(g => W[g].w)])];
+  errs[k] = e; store.set('errs', errs);
+  delete mem[k]; store.set('mem', mem);
+  document.querySelector(`.ay[data-a="${ai}"]`).classList.add('erra');
+}
+function suraDone(){
+  stopListen('Sura tugadi');
+  const st = suraStats(SURA), bad = passErr.size;
+  openSheet(`<h3>${bad ? 'Sura tugadi' : 'Barakalloh! Xatosiz o‘qidingiz'}</h3>
+    <p>Bu safar xato bo‘lgan oyatlar: <b>${bad}</b>. Yodlangan: <b>${st.m} / ${st.all}</b> oyat.</p>
+    <div class="row" style="gap:10px;flex-wrap:wrap">
+      <button class="btn" id="again">Boshidan qayta</button>
+      ${bad ? '<button class="btn l" id="showE">Xatolarni ko‘rish</button>' : ''}
+      <button class="btn l" id="cls">Yopish</button></div>`);
+  $('again').onclick = () => { closeSheet(); SURA.ayahs.forEach((_, ai) => resetAyah(ai)); setPos(0); scrollTo(0, 0); startListen(); };
+  if($('showE')) $('showE').onclick = showErrors;
+  $('cls').onclick = closeSheet;
+}
+
+/* Xato oyatni Minshoviy ovozida takrorlash, so'ng yana tinglash */
+function startCorrect(ai){
+  correcting = true;
+  if(AB) AB.stopListen();
+  setMic('busy');
+  $('stx').textContent = `${SURA.ayahs[ai].n}-oyatda xato — Minshoviy o‘qiydi`;
+  $('heard').textContent = '';
+  const [s, e] = ayahRange(ai);
+  for(let i = s; i <= e; i++) W[i].el.classList.add('show');
+  playAyahs(ai, ai, S.rep, () => {
+    if(!correcting) return;
+    correcting = false;
+    resetAyah(ai);
+    setPos(s);
+    scrollToWord(s);
+    toast('Endi siz shu oyatni qayta o‘qing');
+    startListen();
+  });
+}
+function cancelCorrect(){ correcting = false; stopAudio(); setMic('off'); $('stx').textContent = 'To‘xtatildi'; }
+
+window.__sr = ev => {
+  if(ev.type === 'partial'){ if(!listening) return; $('heard').textContent = ev.text; previewPartial(ev.text); }
+  else if(ev.type === 'final'){ if(!listening) return; $('heard').textContent = ev.text; if(ev.text) commitFinal(ev.text); uttStart = pos; }
+  else if(ev.type === 'ready'){ if(listening) $('stx').textContent = 'Tinglayapman…'; }
+  else if(ev.type === 'warn'){ $('stx').textContent = 'Internet sekin — tanish kechikishi mumkin'; }
+  else if(ev.type === 'stopped'){ if(listening) stopListen('To‘xtatildi'); }
+  else if(ev.type === 'error'){
+    stopListen(false);
+    const msg = {perm: 'Mikrofonga ruxsat berilmagan', lang: 'Arabcha nutqni tanish o‘rnatilmagan', none: 'Telefonda nutqni tanish xizmati yo‘q', stuck: 'Nutqni tanish ishlamayapti'}[ev.text] || 'Xato';
+    $('stx').textContent = msg;
+    helpSheet(ev.text);
+  }
+};
+function helpSheet(code){
+  openSheet(`<h3>${code === 'perm' ? 'Mikrofonga ruxsat kerak' : 'Arabcha nutqni tanish'}</h3>
+    ${code === 'perm' ? '<p>Ilova sozlamalarida <b>Ruxsatlar → Mikrofon → Ruxsat berish</b> ni tanlang.</p><button class="btn" id="hs1">Sozlamalarni ochish</button>'
+    : `<p>Ilova o‘qishingizni Google nutqni tanish xizmati orqali eshitadi. Ishlashi uchun:</p>
+       <ol><li>Telefonda <b>Google</b> ilovasi o‘rnatilgan va yangilangan bo‘lsin.</li>
+       <li>Internet yoqilgan bo‘lsin (yoki oflayn arabcha paket yuklangan bo‘lsin).</li>
+       <li>Oflayn ishlashi uchun: Google → Sozlamalar → Ovoz → <b>Oflayn nutqni tanish</b> → <b>العربية</b> ni yuklab oling.</li></ol>
+       <button class="btn" id="hs2">Ovoz sozlamalarini ochish</button>`}
+    <button class="btn l" id="hs3" style="margin-left:8px">Yopish</button>`);
+  if($('hs1')) $('hs1').onclick = () => AB && AB.openAppSettings();
+  if($('hs2')) $('hs2').onclick = () => AB && AB.openVoiceSettings();
+  $('hs3').onclick = closeSheet;
+}
+
+/* ---------- Minshoviy ovozi ---------- */
+const au = $('au');
+let playTok = 0, tick = null;
+function stopAudio(){ playTok++; clearInterval(tick); tick = null; au.pause(); document.querySelectorAll('.w.play').forEach(x => x.classList.remove('play')); $('bPlay').textContent = '▶'; if(AB) AB.keepAwake(false); }
+function stopAll(){ correcting = false; stopAudio(); if(listening) stopListen(); }
+function playAyahs(a0, a1, reps, done){
+  if(!SURA.audio){ toast('Ovoz yo‘q'); done && done(); return; }
+  if(listening && !correcting) stopListen(false);
+  stopAudio();
+  const tok = playTok; let ai = a0, r = 0;
+  $('bPlay').textContent = '⏸'; if(AB) AB.keepAwake(true);
+  const one = () => {
+    if(tok !== playTok) return;
+    if(ai > a1){ stopAudio(); done && done(); return; }
+    const A = SURA.ayahs[ai];
+    if(!A.a){ ai++; one(); return; }
+    const [s, e] = ayahRange(ai);
+    if(!correcting) W[s].el.scrollIntoView({block: 'center', behavior: 'smooth'});
+    au.currentTime = A.a[0];
+    au.play().catch(() => {});
+    clearInterval(tick);
+    let lastW = -1;
+    tick = setInterval(() => {
+      if(tok !== playTok) return;
+      const t = au.currentTime;
+      if(A.wt){
+        let cw = -1; A.wt.forEach((x, k) => { if(x && t >= x[0] - 0.02) cw = k; });
+        if(cw !== lastW){ if(lastW >= 0) W[s + lastW].el.classList.remove('play'); if(cw >= 0) W[s + cw].el.classList.add('play'); lastW = cw; }
+      }
+      if(t >= A.a[1] - 0.03 || au.ended){
+        clearInterval(tick); if(lastW >= 0) W[s + lastW].el.classList.remove('play');
+        r++;
+        if(r < reps){ setTimeout(one, 500); }
+        else { r = 0; ai++; setTimeout(one, ai > a1 ? 0 : 150); }
+      }
+    }, 40);
+  };
+  one();
+}
+$('bPlay').onclick = () => {
+  if(playTok && !au.paused){ stopAudio(); return; }
+  const a0 = pos < W.length ? W[pos].a : 0;
+  playAyahs(a0, SURA.ayahs.length - 1, 1);
+};
+$('bPrev').onclick = () => {
+  stopAll();
+  const cur = pos < W.length ? W[pos].a : SURA.ayahs.length;
+  const [s] = ayahRange(Math.max(0, (pos < W.length && pos === ayahRange(cur)[0]) ? cur - 1 : cur));
+  const ai = W[s].a; resetAyah(ai); setPos(s); scrollToWord(s);
+  toast(`${SURA.ayahs[ai].n}-oyatdan boshlaysiz`);
+};
+$('bHide').onclick = () => { S.memo = !S.memo; saveS(); applyS(); setPos(pos); toast(S.memo ? 'Yodlash rejimi: oyatlar yashirildi' : 'Oyatlar ko‘rinadi'); };
+$('bTj').onclick = () => { S.tj = !S.tj; saveS(); applyS(); if(S.tj) showLegend(); };
+$('back').onclick = backToList;
+
+/* ---------- Varaqlar ---------- */
+function openSheet(html){ $('sheetIn').innerHTML = html; $('sheet').classList.remove('hide'); }
+function closeSheet(){ $('sheet').classList.add('hide'); }
+$('sheet').onclick = e => { if(e.target === $('sheet')) closeSheet(); };
+function showLegend(){
+  openSheet(`<h3>Tajvid ranglari</h3><div class="leg">${TJ.map(([c, n, col]) => `<span><i style="background:${col}"></i>${n}</span>`).join('')}</div>
+    <p style="font-size:12.5px;color:var(--mut)">Ranglar so‘zning qaysi harfida qoida borligini ko‘rsatadi. Qavs ichida — cho‘zish miqdori (harakat).</p>
+    <button class="btn l" onclick="closeSheet()">Yopish</button>`);
+}
+function showErrors(){
+  const list = (SURA ? [SURA] : DATA.suras).flatMap(s => s.ayahs.map((a, ai) => ({s, a, ai, k: s.n + ':' + a.n})).filter(x => errs[x.k]));
+  list.sort((x, y) => errs[y.k].c - errs[x.k].c);
+  openSheet(`<h3>Xato qilingan oyatlar ${SURA ? '— ' + esc(SURA.simple) : ''}</h3>
+    ${list.length ? list.map(x => `<div class="erri">
+        <button class="pill" data-k="${x.k}">▶</button>
+        <div class="tx">${x.a.w.map((w, wi) => `<span class="${errs[x.k].w.includes(wi) ? 'bad' : ''}">${esc(w.t.map(t => t[1]).join(''))}</span>`).join(' ')} ﴿${AR(x.a.n)}﴾
+          <small>${esc(x.s.simple)}, ${x.a.n}-oyat · ${errs[x.k].c} marta xato</small></div></div>`).join('')
+    : '<p>Hozircha xato yo‘q.</p>'}
+    <div class="row" style="gap:8px;margin-top:12px">${list.length ? '<button class="btn l" id="clrE">Ro‘yxatni tozalash</button>' : ''}<button class="btn l" onclick="closeSheet()">Yopish</button></div>`);
+  $('sheetIn').querySelectorAll('[data-k]').forEach(b => b.onclick = () => {
+    const [sn, an] = b.dataset.k.split(':').map(Number);
+    if(!SURA || SURA.n !== sn){ closeSheet(); openSura(sn); }
+    const ai = SURA.ayahs.findIndex(a => a.n === an);
+    const [s, e] = ayahRange(ai); for(let i = s; i <= e; i++) W[i].el.classList.add('show');
+    playAyahs(ai, ai, S.rep);
+  });
+  if($('clrE')) $('clrE').onclick = () => {
+    for(const x of list) delete errs[x.k];
+    store.set('errs', errs); closeSheet();
+    document.querySelectorAll('.ay.erra').forEach(el => el.classList.remove('erra'));
+    toast('Xatolar ro‘yxati tozalandi');
+  };
+}
+$('bErr').onclick = showErrors; $('errsBtn').onclick = showErrors;
+
+function seg(key, opts){ return `<div class="seg">${opts.map(([v, l]) => `<button class="chip ${S[key] === v ? 'on' : ''}" data-k="${key}" data-v='${JSON.stringify(v)}'>${l}</button>`).join('')}</div>`; }
+$('setBtn').onclick = () => {
+  openSheet(`<h3>Sozlamalar</h3>
+    <div class="opt"><span>Xato bo‘lsa Minshoviy o‘qisin</span>${seg('auto', [[true, 'Ha'], [false, 'Yo‘q']])}</div>
+    <div class="opt"><span>Xato oyatni takrorlash</span>${seg('rep', [[1, '1'], [2, '2'], [3, '3'], [5, '5']])}</div>
+    <div class="opt"><span>Tekshirish</span>${seg('strict', [['soft', 'Yumshoq'], ['hard', 'Qattiq']])}</div>
+    <div class="opt"><span>Tajvid ranglari</span>${seg('tj', [[true, 'Ha'], [false, 'Yo‘q']])}</div>
+    <div class="opt"><span>Tarjima (o‘zbekcha)</span>${seg('tr', [[false, 'Yo‘q'], [true, 'Ha']])}</div>
+    <div class="opt"><span>Harf o‘lchami</span>${seg('fs', [[24, 'A−'], [30, 'A'], [36, 'A+'], [42, 'A++']])}</div>
+    <p style="font-size:12.5px;color:var(--mut)">«Yumshoq» tekshirishda bir-ikki harfli so‘zlarni (masalan, «فِي», «مِنْ») tanish xizmati eshitmay qolsa, xato hisoblanmaydi.</p>
+    <div class="row" style="gap:8px"><button class="btn l" id="lg">Tajvid ranglari</button><button class="btn l" id="rs">Yodlanganlarni tozalash</button></div>`);
+  $('sheetIn').querySelectorAll('.chip[data-k]').forEach(b => b.onclick = () => {
+    S[b.dataset.k] = JSON.parse(b.dataset.v); saveS(); applyS();
+    b.parentNode.querySelectorAll('.chip').forEach(x => x.classList.toggle('on', x === b));
+  });
+  $('lg').onclick = showLegend;
+  $('rs').onclick = () => { if(confirmReset()){ mem = {}; store.set('mem', mem); closeSheet(); SURA ? openSura(SURA.n) : renderList(); toast('Tozalandi'); } };
+};
+let resetArm = 0;
+function confirmReset(){ if(Date.now() - resetArm < 3000) return true; resetArm = Date.now(); toast('Yana bir marta bosing — tasdiqlash'); return false; }
+
+applyS();
+load();
+</script>
+</body>
+</html>

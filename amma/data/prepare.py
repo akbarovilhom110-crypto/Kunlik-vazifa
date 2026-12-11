@@ -80,7 +80,8 @@ def tajweed_words(markup):
             cur.append([cls, p])
     if cur:
         words.append(cur)
-    return words
+    # sajda belgisi (۩) kabi harfsiz bo'laklar alohida so'z emas
+    return [w for w in words if re.search('[\u0621-\u064A\u0671]', plain(w))]
 
 
 def plain(segs):

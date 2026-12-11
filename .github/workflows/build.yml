@@ -39,6 +39,7 @@ jobs:
           cp app/build/outputs/apk/debug/app-debug.apk KunlikVazifalar.apk
           cp faktura/build/outputs/apk/debug/faktura-debug.apk FakturaDidox.apk
           cp duolar/build/outputs/apk/debug/duolar-debug.apk Duolar.apk
+          cp amma/build/outputs/apk/debug/amma-debug.apk AmmaPora.apk
       - uses: actions/upload-artifact@v4
         with:
           name: apk
@@ -51,4 +52,5 @@ jobs:
             KunlikVazifalar.apk
             FakturaDidox.apk
             Duolar.apk
+            AmmaPora.apk
           make_latest: true

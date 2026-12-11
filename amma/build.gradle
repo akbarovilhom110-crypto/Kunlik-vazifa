@@ -1,0 +1,27 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'uz.amma.app'
+    compileSdk 34
+    defaultConfig {
+        applicationId "uz.amma.app"
+        minSdk 24
+        targetSdk 34
+        versionCode 1
+        versionName "1.0"
+    }
+    signingConfigs {
+        fixed {
+            storeFile rootProject.file("release.keystore")
+            storePassword "kunlik2026"
+            keyAlias "app"
+            keyPassword "kunlik2026"
+        }
+    }
+    buildTypes {
+        debug { signingConfig signingConfigs.fixed }
+        release { minifyEnabled false; signingConfig signingConfigs.fixed }
+    }
+    androidResources { noCompress 'mp3', 'ttf' }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
+dependencies { implementation 'androidx.webkit:webkit:1.11.0' }
