@@ -455,28 +455,42 @@ function cancelCorrect(){ correcting = false; stopAudio(); setMic('off'); $('stx
 window.__sr = ev => {
   if(ev.type === 'partial'){ if(!listening) return; $('heard').textContent = ev.text; previewPartial(ev.text); }
   else if(ev.type === 'final'){ if(!listening) return; $('heard').textContent = ev.text; if(ev.text) commitFinal(ev.text); uttStart = pos; }
-  else if(ev.type === 'ready'){ if(listening) $('stx').textContent = 'Tinglayapman…'; }
+  else if(ev.type === 'ready'){ if(listening) $('stx').textContent = 'Tinglayapman…'; if(ev.text) store.set('engine', ev.text); }
+  else if(ev.type === 'mode'){ if(ev.text === 'dialog'){ $('stx').textContent = 'Google oynasi orqali: har oyatdan keyin oyna o‘zi qayta ochiladi'; toast('Doimiy tinglash ishlamadi — Google ovozli yozish oynasi ishlatiladi', 4000); } }
   else if(ev.type === 'warn'){ $('stx').textContent = 'Internet sekin — tanish kechikishi mumkin'; }
   else if(ev.type === 'stopped'){ if(listening) stopListen('To‘xtatildi'); }
   else if(ev.type === 'error'){
     stopListen(false);
+    const [code, info] = String(ev.text).split('|');
+    ev.text = code; ev.info = info || (AB && AB.diagnostics ? AB.diagnostics() : '');
     const msg = {perm: 'Mikrofonga ruxsat berilmagan', lang: 'Arabcha nutqni tanish o‘rnatilmagan', none: 'Telefonda nutqni tanish xizmati yo‘q', stuck: 'Nutqni tanish ishlamayapti'}[ev.text] || 'Xato';
     $('stx').textContent = msg;
-    helpSheet(ev.text);
+    helpSheet(ev.text, ev.info);
   }
 };
-function helpSheet(code){
-  openSheet(`<h3>${code === 'perm' ? 'Mikrofonga ruxsat kerak' : 'Arabcha nutqni tanish'}</h3>
-    ${code === 'perm' ? '<p>Ilova sozlamalarida <b>Ruxsatlar → Mikrofon → Ruxsat berish</b> ni tanlang.</p><button class="btn" id="hs1">Sozlamalarni ochish</button>'
-    : `<p>Ilova o‘qishingizni Google nutqni tanish xizmati orqali eshitadi. Ishlashi uchun:</p>
-       <ol><li>Telefonda <b>Google</b> ilovasi o‘rnatilgan va yangilangan bo‘lsin.</li>
-       <li>Internet yoqilgan bo‘lsin (yoki oflayn arabcha paket yuklangan bo‘lsin).</li>
-       <li>Oflayn ishlashi uchun: Google → Sozlamalar → Ovoz → <b>Oflayn nutqni tanish</b> → <b>العربية</b> ni yuklab oling.</li></ol>
-       <button class="btn" id="hs2">Ovoz sozlamalarini ochish</button>`}
-    <button class="btn l" id="hs3" style="margin-left:8px">Yopish</button>`);
-  if($('hs1')) $('hs1').onclick = () => AB && AB.openAppSettings();
-  if($('hs2')) $('hs2').onclick = () => AB && AB.openVoiceSettings();
+function helpSheet(code, info){
+  if(code === 'perm'){
+    openSheet(`<h3>Mikrofonga ruxsat kerak</h3>
+      <ol><li>Pastdagi tugmani bosing — ilova sozlamalari ochiladi.</li>
+      <li><b>Ruxsatlar</b> → <b>Mikrofon</b> → <b>Ilovadan foydalanish vaqtida ruxsat berish</b>.</li>
+      <li>Ilovaga qayting va 🎙 ni yana bosing.</li></ol>
+      <button class="btn" id="hs1">Sozlamalarni ochish</button> <button class="btn l" id="hs3">Yopish</button>`);
+    $('hs1').onclick = () => AB && AB.openAppSettings(); $('hs3').onclick = closeSheet; return;
+  }
+  openSheet(`<h3>Arabcha nutqni tanishni sozlash</h3>
+    <p>Telefon arabcha o‘qishni eshitishi uchun Google xizmati kerak. Ketma-ket bajaring:</p>
+    <ol>
+      <li><b>Google</b> ilovasini yangilang: Play Market → «Google» → <b>Yangilash</b> (o‘rnatilmagan bo‘lsa — <b>O‘rnatish</b>).</li>
+      <li>Internetni yoqing (Wi-Fi yoki mobil internet).</li>
+      <li>Oflayn ishlashi uchun: <b>Google</b> ilovasi → yuqori o‘ngdagi rasmingiz → <b>Sozlamalar</b> → <b>Ovoz</b> → <b>Oflayn nutqni tanish</b> → <b>Hammasi</b> → <b>العربية (السعودية)</b> → Yuklab olish.</li>
+      <li>Ilovaga qayting va <b>«Qayta sinash»</b> ni bosing.</li>
+    </ol>
+    <p style="font-size:12.5px;color:var(--mut)">Ilova o‘zi bir nechta usulni sinaydi. Hech biri ishlamasa, Google’ning ovozli yozish oynasi orqali ishlaydi.</p>
+    <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn" id="hs4">Qayta sinash</button><button class="btn l" id="hs2">Google ovoz sozlamalari</button><button class="btn l" id="hs3">Yopish</button></div>
+    ${info ? `<details style="margin-top:12px;font-size:12px;color:var(--mut)"><summary>Texnik ma’lumot</summary><pre style="white-space:pre-wrap">${esc(info)}</pre></details>` : ''}`);
+  $('hs2').onclick = () => AB && AB.openVoiceSettings();
   $('hs3').onclick = closeSheet;
+  $('hs4').onclick = () => { closeSheet(); if(AB && AB.resetEngines) AB.resetEngines(); setTimeout(startListen, 400); };
 }
 
 /* ---------- Minshoviy ovozi ---------- */
