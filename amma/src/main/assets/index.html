@@ -178,8 +178,8 @@ function sim(h, w){
     if(t.startsWith('ال') && t.length > 3) t = t.slice(2);
     let r = 1 - lev(h, t) / Math.max(h.length, t.length);
     // «و/ف/ب/ل» qo'shimchasi ajralib yoki qo'shilib tanilishi mumkin
-    if(r < 0.8 && /^[وفبل]/.test(t) && t.length > 2){ const t2 = t.slice(1); r = Math.max(r, 1 - lev(h, t2) / Math.max(h.length, t2.length) - 0.05); }
-    if(r < 0.8 && /^[وفبل]/.test(h) && h.length > 2){ const h2 = h.slice(1); r = Math.max(r, 1 - lev(h2, t) / Math.max(h2.length, t.length) - 0.05); }
+    if(r < 0.8 && /^[وفبل]/.test(t) && t.length > 4){ const t2 = t.slice(1); r = Math.max(r, 1 - lev(h, t2) / Math.max(h.length, t2.length) - 0.05); }
+    if(r < 0.8 && /^[وفبل]/.test(h) && h.length > 4){ const h2 = h.slice(1); r = Math.max(r, 1 - lev(h2, t) / Math.max(h2.length, t.length) - 0.05); }
     best = Math.max(best, r);
   }
   return best;
@@ -198,6 +198,9 @@ async function load(){
 }
 
 /* ---------- Ro'yxat ---------- */
+const UZ = {"78": ["Naba’", "Xabar"], "79": ["Nozi’ot", "Sug‘urib oluvchilar"], "80": ["Abasa", "Qovoq soldi"], "81": ["Takvir", "O‘ralish"], "82": ["Infitor", "Yorilish"], "83": ["Mutoffifun", "O‘lchovda urib qoluvchilar"], "84": ["Inshiqoq", "Bo‘linish"], "85": ["Buruj", "Burjlar"], "86": ["Toriq", "Tunda keluvchi"], "87": ["A’lo", "Eng oliy"], "88": ["G‘oshiya", "O‘rab oluvchi"], "89": ["Fajr", "Tong"], "90": ["Balad", "Shahar"], "91": ["Shams", "Quyosh"], "92": ["Layl", "Kecha"], "93": ["Zuho", "Choshgoh"], "94": ["Sharh", "Ochish"], "95": ["Tiyn", "Anjir"], "96": ["Alaq", "Laxta qon"], "97": ["Qadr", "Qadr"], "98": ["Bayyina", "Hujjat"], "99": ["Zalzala", "Zilzila"], "100": ["Odiyot", "Chopuvchilar"], "101": ["Qori’a", "Qoqib uruvchi"], "102": ["Takosur", "Ko‘paytirish"], "103": ["Asr", "Asr"], "104": ["Humaza", "G‘iybatchi"], "105": ["Fil", "Fil"], "106": ["Quraysh", "Quraysh"], "107": ["Mo‘un", "Ozgina narsa"], "108": ["Kavsar", "Kavsar"], "109": ["Kofirun", "Kofirlar"], "110": ["Nasr", "Yordam"], "111": ["Masad", "Arqon"], "112": ["Ixlos", "Ixlos"], "113": ["Falaq", "Tong"], "114": ["Nos", "Odamlar"]};
+const sName = s => UZ[s.n] ? UZ[s.n][0] : s.simple, sMean = s => UZ[s.n] ? UZ[s.n][1] : (s.name || '');
+
 function suraStats(s){
   let m = 0, e = 0;
   for(const a of s.ayahs){ const k = s.n + ':' + a.n; if(mem[k]) m++; if(errs[k]) e++; }
@@ -217,8 +220,8 @@ function renderList(){
     ${ss.map(s => { const st = suraStats(s); return `
     <div class="sura" data-s="${s.n}">
       <div class="no">${s.n}</div>
-      <div class="nm"><b>${esc(s.simple)}${st.e ? `<span class="badge">${st.e} xato</span>` : ''}</b>
-        <span>${esc(s.name || '')} · ${s.ayahs.length} oyat · ${s.place === 'madinah' ? 'Madaniy' : 'Makkiy'}</span>
+      <div class="nm"><b>${esc(sName(s))}${st.e ? `<span class="badge">${st.e} xato</span>` : ''}</b>
+        <span>«${esc(sMean(s))}» · ${s.ayahs.length} oyat · ${s.place === 'madinah' ? 'Madaniy' : 'Makkiy'}</span>
         <div class="bar"><i style="width:${Math.round(st.m / st.all * 100)}%"></i></div></div>
       <div class="ar">${esc(s.ar)}</div>
     </div>`; }).join('')}`;
@@ -233,7 +236,7 @@ function openSura(n){
   store.set('last', n); history.replaceState(null, '', '#s' + n);
   $('list').classList.add('hide'); $('read').classList.remove('hide'); $('dock').classList.remove('hide');
   $('back').classList.remove('hide'); $('errsBtn').classList.remove('hide');
-  $('ttl').innerHTML = `${esc(SURA.simple)} <small>${SURA.n}-sura · ${SURA.ayahs.length} oyat · Minshoviy</small>`;
+  $('ttl').innerHTML = `${esc(sName(SURA))} surasi <small>${SURA.n}-sura · ${SURA.ayahs.length} oyat · Minshoviy</small>`;
   W = [];
   const html = SURA.ayahs.map((a, ai) => {
     const ws = a.w.map((w, wi) => {
@@ -299,6 +302,8 @@ function align(hyp, from){
   const n = H.length, E = W.slice(from, Math.min(W.length, from + n + 6)), m = E.length;
   if(!n || !m) return {ops: [], used: 0};
   const thr = S.strict === 'hard' ? 0.66 : 0.55;
+  // Qisqa so'zlarda bitta harf farqi ham ma'noni o'zgartiradi (أَحَدٌ / وَاحِد)
+  const T = e => (e.m || e.n).length <= 4 ? (S.strict === 'hard' ? 0.85 : 0.78) : thr;
   const D = [], P = [];
   for(let i = 0; i <= n; i++){ D.push(new Float64Array(m + 1)); P.push(new Int8Array(m + 1)); }
   for(let j = 1; j <= m; j++){ D[0][j] = -1.1 * j; P[0][j] = 2; }       // boshida so'z tashlab ketilgan
@@ -308,7 +313,7 @@ function align(hyp, from){
     SIM[i] = [];
     for(let j = 1; j <= m; j++){
       const s = sim(H[i - 1], E[j - 1]); SIM[i][j] = s;
-      const d = D[i - 1][j - 1] + (s >= thr ? 1 + s : -1);
+      const d = D[i - 1][j - 1] + (s >= T(E[j - 1]) ? 1 + s : s >= 0.4 ? -0.3 : -1); // o'xshash, lekin noto'g'ri so'z — xato
       const del = D[i][j - 1] - 1.1, ins = D[i - 1][j] - 0.6;
       if(d >= del && d >= ins){ D[i][j] = d; P[i][j] = 1; }
       else if(del >= ins){ D[i][j] = del; P[i][j] = 2; }
@@ -322,12 +327,12 @@ function align(hyp, from){
   let i = bi, j = bj;
   while(j > 0){
     const p = P[i][j];
-    if(p === 1){ ops[j - 1] = SIM[i][j] >= thr ? 'ok' : 'sub'; i--; j--; }
+    if(p === 1){ ops[j - 1] = SIM[i][j] >= T(E[j - 1]) ? 'ok' : 'sub'; i--; j--; }
     else if(p === 2){ ops[j - 1] = 'del'; j--; }
     else { i--; if(i < 0) break; }
   }
-  // Oxirgi to'g'ri so'zdan keyingi «tashlab ketilgan»lar hali o'qilmagan bo'lishi mumkin
-  let last = ops.lastIndexOf('ok');
+  // Oxiridagi «tashlab ketilgan»lar hali o'qilmagan bo'lishi mumkin
+  let last = ops.length - 1; while(last >= 0 && ops[last] === 'del') last--;
   return {ops: ops.slice(0, last + 1), used: last + 1};
 }
 
@@ -541,11 +546,11 @@ function showLegend(){
 function showErrors(){
   const list = (SURA ? [SURA] : DATA.suras).flatMap(s => s.ayahs.map((a, ai) => ({s, a, ai, k: s.n + ':' + a.n})).filter(x => errs[x.k]));
   list.sort((x, y) => errs[y.k].c - errs[x.k].c);
-  openSheet(`<h3>Xato qilingan oyatlar ${SURA ? '— ' + esc(SURA.simple) : ''}</h3>
+  openSheet(`<h3>Xato qilingan oyatlar ${SURA ? '— ' + esc(sName(SURA)) : ''}</h3>
     ${list.length ? list.map(x => `<div class="erri">
         <button class="pill" data-k="${x.k}">▶</button>
         <div class="tx">${x.a.w.map((w, wi) => `<span class="${errs[x.k].w.includes(wi) ? 'bad' : ''}">${esc(w.t.map(t => t[1]).join(''))}</span>`).join(' ')} ﴿${AR(x.a.n)}﴾
-          <small>${esc(x.s.simple)}, ${x.a.n}-oyat · ${errs[x.k].c} marta xato</small></div></div>`).join('')
+          <small>${esc(sName(x.s))}, ${x.a.n}-oyat · ${errs[x.k].c} marta xato</small></div></div>`).join('')
     : '<p>Hozircha xato yo‘q.</p>'}
     <div class="row" style="gap:8px;margin-top:12px">${list.length ? '<button class="btn l" id="clrE">Ro‘yxatni tozalash</button>' : ''}<button class="btn l" onclick="closeSheet()">Yopish</button></div>`);
   $('sheetIn').querySelectorAll('[data-k]').forEach(b => b.onclick = () => {
