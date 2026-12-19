@@ -249,7 +249,10 @@
      0,
      20
     ],
-    "src": null
+    "src": {
+     "url": "file:src_audio/v3637.mp3",
+     "who": "Siz yuborgan video (musiqasiz)"
+    }
    }
   ],
   "id": 12
