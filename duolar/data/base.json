@@ -338,7 +338,10 @@
      0,
      26
     ],
-    "src": null
+    "src": {
+     "url": "file:src_audio/ai/ai_16.mp3",
+     "who": "Sun’iy ovoz (ElevenLabs) — qori yozuvi emas"
+    }
    }
   ],
   "id": 16
@@ -357,7 +360,10 @@
      0,
      15
     ],
-    "src": null
+    "src": {
+     "url": "file:src_audio/ai/ai_17.mp3",
+     "who": "Sun’iy ovoz (ElevenLabs) — qori yozuvi emas"
+    }
    }
   ],
   "id": 17
@@ -423,7 +429,10 @@
      0,
      5
     ],
-    "src": null
+    "src": {
+     "url": "file:src_audio/ai/ai_20.mp3",
+     "who": "Sun’iy ovoz (ElevenLabs) — qori yozuvi emas"
+    }
    }
   ],
   "id": 20
@@ -442,7 +451,10 @@
      0,
      56
     ],
-    "src": null
+    "src": {
+     "url": "file:src_audio/ai/ai_21.mp3",
+     "who": "Sun’iy ovoz (ElevenLabs) — qori yozuvi emas"
+    }
    }
   ],
   "id": 21
@@ -1084,7 +1096,10 @@
      0,
      30
     ],
-    "src": null
+    "src": {
+     "url": "file:src_audio/ai/ai_48.mp3",
+     "who": "Sun’iy ovoz (ElevenLabs) — qori yozuvi emas"
+    }
    }
   ],
   "id": 48
