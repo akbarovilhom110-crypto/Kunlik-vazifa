@@ -1,0 +1,17 @@
+name: diag
+on: workflow_dispatch
+permissions: { contents: write }
+jobs:
+  t:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - run: |
+          cd duolar/data/src_audio/ai
+          while read id url; do
+            curl -sSL -o raw.mp3 "$url" && ffmpeg -v error -y -i raw.mp3 -ac 1 -ar 44100 -b:a 96k ai_$id.mp3 && echo "$id $(ffprobe -v error -show_entries format=duration -of csv=p=0 ai_$id.mp3)"
+          done < urls.txt
+          rm -f raw.mp3 urls.txt
+          cd - && git config user.name ci && git config user.email ci@x
+          git add -A duolar/data/src_audio/ai && git add -f duolar/data/src_audio/ai/*.mp3 && git commit -qm "Duolar: ElevenLabs sun'iy ovozlari" && git pull -q --rebase origin main && git push
