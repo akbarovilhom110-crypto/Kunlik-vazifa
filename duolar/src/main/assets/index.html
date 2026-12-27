@@ -128,7 +128,9 @@ let D = [];
 let mem = new Set(store.get('mem', []));
 let tab = store.get('tab', 'L');
 let curId = store.get('cur', 1);
-let fs = store.get('fs', 30), show = store.get('show', {tr:true,tj:true,fz:false});
+let fs = store.get('fs', 30), show = store.get('show', {tr:true,tj:true,fz:true});
+// Fazilat endi doim ochiq turadi (eski sozlamada yopiq bo'lsa ham bir marta ochamiz)
+if(!store.get('fzv2', false)){ show.fz = true; store.set('show', show); store.set('fzv2', true); }
 let rep = store.get('rep', 1), auto = store.get('auto', 'next'), spd = store.get('spd', 1), reciter = store.get('reciter', 'alafasy');
 let voice = store.get('voice', ''), userScrollAt = 0;
 let playing = false, token = 0, repDone = 0, timer = null, audio = null, raf = 0;
@@ -177,7 +179,7 @@ function render(){
     </div>
     ${show.tr ? `<div class="sec"><h3>O‘qilishi</h3><p class="tr">${esc(d.tr)}</p></div>` : ''}
     ${show.tj ? `<div class="sec"><h3>Tarjimasi</h3><p>${esc(d.tarjima)}</p></div>` : ''}
-    ${show.fz ? `<div class="sec"><h3>Fazilati va qachon o‘qiladi</h3><p>${esc(d.fazilat)}</p>${d.manba ? `<h3 style="margin-top:10px">Manba</h3><p>${esc(d.manba)}</p>` : ''}</div>` : ''}
+    ${show.fz ? `<div class="sec"><h3>Fazilati va qachon o‘qiladi</h3><p style="white-space:pre-line">${esc(d.fazilat || 'Istalgan vaqtda o‘qiladi.')}</p>${d.manba ? `<h3 style="margin-top:10px">Manba</h3><p>${esc(d.manba)}</p>` : ''}</div>` : ''}
     <div class="src">
       ${audioWho ? `<span class="badge">♪ ${esc(audioWho)}</span>` : `<span>Ovoz: telefon TTS</span>`}
       ${!userAudio[d.id] && audioWho && ttsShare ? `<span>(bir qismi telefon ovozida)</span>` : ''}

@@ -1,3 +1,4 @@
+import sys
 # -*- coding: utf-8 -*-
 """Barcha duolarni bitta base.json ga yig'adi va har biri uchun ovoz qismlarini belgilaydi.
 
@@ -121,9 +122,14 @@ def tokens(ar):
     """So'zlar va ularning matndagi joyi (belgilari bilan birga)."""
     return [(m.group(0), m.start(), m.end()) for m in re.finditer(r'\S+', ar)]
 
+sys.path.insert(0, HERE)
+from fazilat_extra import EXTRA as FAZ_EXTRA
+
 out = []
 for d in OLD + NEW:
     e = {k: d.get(k, '') for k in ('sec', 'title', 'ar', 'tr', 'tarjima', 'fazilat', 'manba')}
+    if e['title'] in FAZ_EXTRA:
+        e['fazilat'] = (e['fazilat'].strip() + '\n\n' if e['fazilat'].strip() else '') + FAZ_EXTRA[e['title']]
     if d.get('rep'): e['rep'] = d['rep']
     if d.get('q'):
         e['quran'] = d['q']   # matn va ovoz CI'da quran.com'dan to'ldiriladi
