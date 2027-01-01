@@ -207,7 +207,7 @@
     "src": {
      "url": "file:src_audio/v3148.mp3",
      "seg": [
-      17.7,
+      18.0,
       30.4
      ],
      "who": "Miftohiddin domla (siz yuborgan video)"
@@ -254,6 +254,10 @@
     ],
     "src": {
      "url": "file:src_audio/v3637.mp3",
+     "seg": [
+      1.24,
+      14.73
+     ],
      "who": "Siz yuborgan video (musiqasiz)"
     }
    }
@@ -1185,8 +1189,8 @@
     "src": {
      "url": "file:src_audio/v3232.mp3",
      "seg": [
-      6.8,
-      14.8
+      7.02,
+      14.72
      ],
      "who": "Siz yuborgan video (domla o‘qigan)"
     }

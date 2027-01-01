@@ -23,7 +23,7 @@ header{position:sticky;top:0;z-index:5;background:var(--em);color:#fff8e6;paddin
 .ib{min-width:44px;height:44px;border:0;border-radius:12px;background:rgba(255,255,255,.12);color:inherit;cursor:pointer;display:grid;place-items:center;padding:0 10px;font-weight:600}
 .ib svg{width:22px;height:22px}
 .tabs{display:flex;gap:6px;padding:8px 0 10px}
-.tab{flex:1;border:0;border-radius:12px;min-height:40px;background:rgba(255,255,255,.1);color:#fff8e6;cursor:pointer;font-weight:600;font-size:15px}
+.tab{flex:1;border:0;border-radius:12px;min-height:40px;padding:0 4px;background:rgba(255,255,255,.1);color:#fff8e6;cursor:pointer;font-weight:600;font-size:13.5px;line-height:1.15}
 .tab[aria-selected=true]{background:#fff8e6;color:var(--em)}
 .tab b{font-weight:800}
 main{max-width:760px;margin:0 auto;padding:14px max(3vw,10px)}
@@ -35,6 +35,14 @@ main{max-width:760px;margin:0 auto;padding:14px max(3vw,10px)}
 .ar span.done{color:var(--done)}
 .ar span.on{background-image:linear-gradient(to left,var(--gold) var(--p,0%),var(--ink) var(--p,0%));-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none}
 .ar span.vn{color:var(--gold);font-size:.8em}
+.ar i{font-style:normal}
+.ar span.on i,.ar span.done i{color:inherit!important}
+.ar .ham_wasl,.ar .slnt,.ar .laam_shamsiyah{color:#9a9a9a}
+.ar .madda_normal{color:#537FFF}.ar .madda_permissible{color:#4050FF}.ar .madda_necessary{color:#000EBC}.ar .madda_obligatory{color:#2144C1}
+.ar .qalaqah{color:#DD0008}.ar .ikhafa_shafawi{color:#D500B7}.ar .ikhafa{color:#9400A8}.ar .iqlab{color:#26BFFD}
+.ar .idgham_shafawi{color:#58B800}.ar .idgham_ghunnah{color:#169777}.ar .idgham_wo_ghunnah{color:#169200}
+.ar .idgham_mutajanisayn,.ar .idgham_mutaqaribayn{color:#A1A1A1}.ar .ghunnah{color:#FF7E1E}
+.memrow{gap:8px;flex-wrap:wrap}
 .mem{display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;width:1.25em;height:1.25em;margin-right:.25em;border-radius:50%;border:2px solid var(--gold);color:var(--gold);font-size:.75em;cursor:pointer;background:transparent;font-family:system-ui}
 .mem[aria-pressed=true]{background:var(--gold);color:var(--card)}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 4px}
@@ -89,6 +97,7 @@ main{max-width:760px;margin:0 auto;padding:14px max(3vw,10px)}
   </div>
   <div class="tabs" role="tablist">
     <button class="tab" role="tab" id="tabL" aria-selected="true">Yodlanmoqda <b id="cL"></b></button>
+    <button class="tab" role="tab" id="tabU" aria-selected="false">Yodlanmagan <b id="cU"></b></button>
     <button class="tab" role="tab" id="tabM" aria-selected="false">✓ Yodlangan <b id="cM"></b></button>
   </div>
 </header>
@@ -126,7 +135,11 @@ const SPDS = [0.75,0.9,1,1.15,1.3];
 
 let D = [];
 let mem = new Set(store.get('mem', []));
-let tab = store.get('tab', 'L');
+let learn = new Set(store.get('learn', []));
+// 3 bo'lim: L — yodlanmoqda, U — yodlanmagan, M — yodlangan
+let tab = store.get('tab3', null) || (learn.size ? 'L' : (store.get('tab', 'L') === 'M' ? 'M' : 'U'));
+const stOf = id => mem.has(id) ? 'M' : learn.has(id) ? 'L' : 'U';
+function saveSt(){ store.set('mem', [...mem]); store.set('learn', [...learn]); }
 let curId = store.get('cur', 1);
 let fs = store.get('fs', 30), show = store.get('show', {tr:true,tj:true,fz:true});
 // Fazilat endi doim ochiq turadi (eski sozlamada yopiq bo'lsa ham bir marta ochamiz)
@@ -137,7 +150,7 @@ let playing = false, token = 0, repDone = 0, timer = null, audio = null, raf = 0
 const userAudio = {}; // id -> blob url (foydalanuvchi biriktirgan)
 
 /* ---------- Yordamchilar ---------- */
-const list = () => D.filter(d => tab === 'M' ? mem.has(d.id) : !mem.has(d.id));
+const list = () => D.filter(d => stOf(d.id) === tab);
 const byId = id => D.find(d => d.id === id);
 function curDua(){ const L = list(); let d = L.find(x => x.id === curId); if(!d && L.length){ d = L[0]; curId = d.id; } return d || null; }
 function toast(t){ const el = $('toast'); el.textContent = t; el.classList.add('show'); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('show'), 2200); }
@@ -151,26 +164,24 @@ const hasQuran = d => d.parts.some(p => p.files && (p.files.alafasy || p.files.h
 
 /* ---------- Chizish ---------- */
 function renderTabs(){
-  const nm = D.filter(d => mem.has(d.id)).length;
-  $('cL').textContent = D.length - nm; $('cM').textContent = nm;
-  $('tabL').setAttribute('aria-selected', tab === 'L'); $('tabM').setAttribute('aria-selected', tab === 'M');
+  for(const t of ['L','U','M']){ $('c' + t).textContent = D.filter(d => stOf(d.id) === t).length; $('tab' + t).setAttribute('aria-selected', tab === t); }
 }
 function render(){
   renderTabs();
   document.documentElement.style.setProperty('--arfs', fs + 'px');
   const d = curDua();
   if(!d){
-    $('card').innerHTML = `<div class="empty">${tab === 'M' ? 'Hali yodlangan duo yo‘q.<br>Duoni yodlab bo‘lgach, uning oxiridagi ✓ belgisini bosing.' : 'Barcha duolar yodlangan! Ma’shaalloh.<br>Ularni «✓ Yodlangan» bo‘limida takrorlashingiz mumkin.'}</div>`;
+    $('card').innerHTML = `<div class="empty">${{M: 'Hali yodlangan duo yo‘q.<br>Duoni yodlab bo‘lgach, «✓ Yodlangan» tugmasini bosing.', L: 'Hozir yodlanayotgan duo yo‘q.<br>«Yodlanmagan» bo‘limidan duoni tanlab, «📖 Yodlanmoqda» tugmasini bosing.', U: 'Yodlanmagan duo qolmadi. Ma’shaalloh!'}[tab]}</div>`;
     renderList(); return;
   }
-  const L = list(), pos = L.indexOf(d) + 1, isMem = mem.has(d.id);
+  const L = list(), pos = L.indexOf(d) + 1, isMem = mem.has(d.id), isLearn = learn.has(d.id);
   const words = d.ar.split(/\s+/).filter(Boolean);
   const audioWho = userAudio[d.id] ? 'Siz biriktirgan ovoz' : [...new Set(d.parts.map(p => fileFor(p)?.who).filter(Boolean))].join(' · ');
   const ttsShare = d.parts.filter(p => !p.files).reduce((a,p) => a + p.w[1]-p.w[0]+1, 0);
   $('card').innerHTML = `
     <div class="num">${pos} / ${L.length} · ${esc(d.sec)}</div>
     <h2>${esc(d.title)}</h2>
-    <p class="ar" id="ar">${words.map((w,k) => /^﴿.*﴾$/.test(w) ? `<span class="vn" data-k="${k}">${esc(w)}</span>` : `<span data-k="${k}">${esc(w)}</span>`).join(' ')} <button class="mem" id="memI" aria-pressed="${isMem}" aria-label="Yodlandi belgisi">✓</button></p>
+    <p class="ar" id="ar">${words.map((w,k) => /^﴿.*﴾$/.test(w) ? `<span class="vn" data-k="${k}">${esc(w)}</span>` : `<span data-k="${k}">${tjHtml(d, k, w)}</span>`).join(' ')} <button class="mem" id="memI" aria-pressed="${isMem}" aria-label="Yodlandi belgisi">✓</button></p>
     <div class="chips">
       <button class="chip" data-s="tr" aria-pressed="${show.tr}">O‘qilishi</button>
       <button class="chip" data-s="tj" aria-pressed="${show.tj}">Tarjima</button>
@@ -187,7 +198,7 @@ function render(){
       ${AB && ttsShare && !userAudio[d.id] ? `<select id="voiceSel" aria-label="Telefon ovozi"></select><button id="voiceTest">▶ ovozni sinash</button>` : ''}
       ${userAudio[d.id] ? `<button id="rmA">Biriktirilgan ovozni olib tashlash</button>` : `<label>MP3 biriktirish<input type="file" accept="audio/*" id="fileA" hidden></label>`}
     </div>
-    <div class="memrow"><button class="membtn" id="memB" aria-pressed="${isMem}">${isMem ? '✓ Yodlangan · qaytarish' : '✓ Yodladim'}</button></div>`;
+    <div class="memrow"><button class="membtn" id="learnB" aria-pressed="${isLearn}">📖 Yodlanmoqda</button><button class="membtn" id="memB" aria-pressed="${isMem}">✓ Yodlangan</button></div>`;
   $('card').querySelectorAll('.chip[data-s]').forEach(b => b.onclick = () => { show[b.dataset.s] = !show[b.dataset.s]; store.set('show', show); render(); });
   if($('sugRep')) $('sugRep').onclick = () => { rep = d.rep; store.set('rep', rep); setRep(); toast(`Takrorlash: ${d.rep} marta`); };
   if($('recSel')) $('recSel').onchange = e => { reciter = e.target.value; store.set('reciter', reciter); render(); if(playing) start(); };
@@ -195,37 +206,46 @@ function render(){
   if($('voiceTest')) $('voiceTest').onclick = () => { stop(); token++; speak('بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ', () => {}, () => {}); };
   if($('fileA')) $('fileA').onchange = e => { const f = e.target.files[0]; if(!f) return; userAudio[d.id] = URL.createObjectURL(f); dbPut(d.id, f); render(); };
   if($('rmA')) $('rmA').onclick = () => { URL.revokeObjectURL(userAudio[d.id]); delete userAudio[d.id]; dbDel(d.id); render(); };
-  $('memI').onclick = $('memB').onclick = () => toggleMem(d);
+  $('memI').onclick = $('memB').onclick = () => setSt(d, isMem ? 'U' : 'M');
+  $('learnB').onclick = () => setSt(d, isLearn ? 'U' : 'L');
   renderList(); store.set('cur', curId);
 }
 function renderList(){
   const secs = [...new Set(D.map(d => d.sec))];
-  let h = '';
+  let h = '', n = 0;
   for(const s of secs){
     h += `<h3>${esc(s)}</h3>`;
     D.filter(d => d.sec === s).forEach(d => {
-      h += `<button class="it ${d.id===curId?'cur':''}" data-id="${d.id}"><b>${d.id}</b><span>${esc(d.title)}<br><span class="m">${mem.has(d.id)?'✓ yodlangan · ':''}${hasAudio(d)||userAudio[d.id]?'♪ qori ovozi':'telefon ovozi'}</span></span></button>`;
+      h += `<button class="it ${d.id===curId?'cur':''}" data-id="${d.id}"><b>${++n}</b><span>${esc(d.title)}<br><span class="m">${{M:'✓ yodlangan · ', L:'📖 yodlanmoqda · ', U:''}[stOf(d.id)]}${hasAudio(d)||userAudio[d.id]?'♪ qori ovozi':'telefon ovozi'}</span></span></button>`;
     });
   }
   $('list').innerHTML = h;
   $('list').querySelectorAll('.it').forEach(b => b.onclick = () => {
-    const id = +b.dataset.id; tab = mem.has(id) ? 'M' : 'L'; store.set('tab', tab);
+    const id = +b.dataset.id; tab = stOf(id); store.set('tab3', tab);
     curId = id; closeList(); render(); scrollTo({top:0}); if(playing) start();
   });
 }
 
 /* ---------- Yodlangan ---------- */
-function toggleMem(d){
+function setSt(d, st){
   const wasPlaying = playing;
-  if(mem.has(d.id)){ mem.delete(d.id); toast('«Yodlanmoqda» bo‘limiga qaytarildi'); }
-  else { mem.add(d.id); toast('Yodlangan duolarga o‘tdi ✓'); }
-  store.set('mem', [...mem]);
+  mem.delete(d.id); learn.delete(d.id);
+  if(st === 'M') mem.add(d.id); else if(st === 'L') learn.add(d.id);
+  saveSt();
+  toast({M: 'Yodlangan duolarga o‘tdi ✓', L: '«Yodlanmoqda» bo‘limiga o‘tdi 📖', U: '«Yodlanmagan» bo‘limiga qaytarildi'}[st]);
   // joriy bo'limdagi keyingi duoga o'tish
-  const L = D.filter(x => tab === 'M' ? mem.has(x.id) : !mem.has(x.id));
-  const after = L.find(x => x.id > d.id) || L[0];
+  const L = list();
+  const after = L.find(x => D.indexOf(x) > D.indexOf(d)) || L[0];
   if(after) curId = after.id;
   stop(); render(); scrollTo({top:0, behavior:'smooth'});
   if(wasPlaying && after) start();
+}
+
+/* Qur'on so'zlari uchun tajvid ranglari (d.tj[k] = [[qoida, matn], ...]) */
+function tjHtml(d, k, w){
+  const t = d.tj && d.tj[k];
+  if(!t) return esc(w);
+  return t.map(([c, x]) => c ? `<i class="${esc(c)}">${esc(x)}</i>` : esc(x)).join('');
 }
 
 /* ---------- Belgilash (so'z va harf bo'yicha) ---------- */
@@ -369,8 +389,7 @@ $('auto').onclick = () => { auto = {off:'next', next:'loop', loop:'off'}[auto]; 
 $('spd').onclick = () => { spd = SPDS[(SPDS.indexOf(spd) + 1) % SPDS.length]; store.set('spd', spd); setSpd(); if(audio) audio.playbackRate = spd; };
 $('fPlus').onclick = () => { fs = Math.min(fs + 3, 56); store.set('fs', fs); render(); };
 $('fMinus').onclick = () => { fs = Math.max(fs - 3, 20); store.set('fs', fs); render(); };
-$('tabL').onclick = () => { if(tab === 'L') return; stop(); tab = 'L'; store.set('tab', tab); render(); };
-$('tabM').onclick = () => { if(tab === 'M') return; stop(); tab = 'M'; store.set('tab', tab); render(); };
+for(const t of ['L','U','M']) $('tab' + t).onclick = () => { if(tab === t) return; stop(); tab = t; store.set('tab3', tab); render(); };
 const closeList = () => $('drawer').classList.remove('open');
 $('listBtn').onclick = () => { $('drawer').classList.add('open'); $('list').querySelector('.cur')?.scrollIntoView({block:'center'}); };
 $('shade').onclick = closeList;

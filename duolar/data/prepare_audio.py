@@ -74,7 +74,10 @@ def map_times(ours, src_words, src_times, with_idx=False):
         for k in range(blk.size): pairs.append((blk.a + k, blk.b + k))
     for tag, i1, i2, j1, j2 in sm.get_opcodes():
         if tag == 'replace' and (i2 - i1) == (j2 - j1):
-            for k in range(i2 - i1): pairs.append((i1 + k, j1 + k))
+            for k in range(i2 - i1):
+                # faqat o'xshash so'zlar (masalan «اللهم» ↔ «قالا» juft bo'lmasin)
+                if difflib.SequenceMatcher(None, a[i1 + k], b[j1 + k]).ratio() >= 0.5:
+                    pairs.append((i1 + k, j1 + k))
     pairs.sort()
     # yaxlit klasterlar: manbada ketma-ket (oralig'i <= 4 so'z) kelgan juftlar
     clusters, cur = [], []
@@ -143,10 +146,39 @@ def clip_from(ours, mapped, pad_a=0.08, pad_b=0.25):
 
 # ---------- Qur'on ----------
 _verse_cache = {}
+_tajweed_cache = {}
+_TAG = re.compile(r'(<[^>]+>)')
+def tajweed_words(key):
+    """Oyatning tajvid belgili matni → har bir o'qiladigan so'z uchun [[qoida|None, matn], ...] (soni mos kelmasa None)."""
+    import html as _h
+    spoken = [w for w in verse_words(key) if w.get('char_type_name') == 'word']
+    markup = re.sub(r'<span class=end>.*?</span>', '', _tajweed_cache.get(key, ''))
+    words, cur, stack = [], [], []
+    for tok in _TAG.split(markup):
+        if not tok: continue
+        if tok.startswith('<'):
+            m = re.match(r'<(tajweed|span)\s+class=["\']?([\w-]+)', tok)
+            if m: stack.append(m.group(2))
+            elif tok.startswith('</') and stack: stack.pop()
+            continue
+        cls = stack[-1] if stack else None
+        for part in re.split(r'(\s+)', _h.unescape(tok)):
+            if not part: continue
+            if part.isspace():
+                if cur: words.append(cur); cur = []
+                continue
+            cur.append([cls, part])
+    if cur: words.append(cur)
+    words = [w for w in words if re.search('[\u0621-\u064A\u0671]', ''.join(t for _, t in w))]
+    if len(words) != len(spoken):
+        log(f'   tajvid {key}: {len(words)} != {len(spoken)}')
+        return None
+    return words
 def verse_words(key):
     if key in _verse_cache: return _verse_cache[key]
-    d = get(f'https://api.quran.com/api/v4/verses/by_key/{key}?words=true&word_fields=text_uthmani,text_imlaei&fields=text_uthmani')
+    d = get(f'https://api.quran.com/api/v4/verses/by_key/{key}?words=true&word_fields=text_uthmani,text_imlaei&fields=text_uthmani,text_uthmani_tajweed')
     ws = [w for w in d['verse']['words']]
+    _tajweed_cache[key] = d['verse'].get('text_uthmani_tajweed') or ''
     for w in ws:  # to'xtash belgilari (ۛ ۚ ...) so'z ichida bo'shliq bilan kelishi mumkin — so'zga qo'shamiz
         for k in ('text_uthmani', 'text_imlaei'):
             if w.get(k): w[k] = w[k].replace(' ', '')
@@ -250,7 +282,7 @@ def main():
         log(f"#{e['id']} {e['title']}")
         if e.get('quran'):
             # Butun oyatlar: matn quran.com'dan, har oyat — alohida qism
-            words_all, parts = [], []
+            words_all, parts, tj = [], [], {}
             for a, b in e['quran']:
                 ch, v1 = map(int, a.split(':')); _, v2 = map(int, b.split(':'))
                 for v in range(v1, v2 + 1):
@@ -258,6 +290,9 @@ def main():
                     ws = verse_words(key)
                     w0 = len(words_all)
                     spoken = [w for w in ws if w.get('char_type_name') == 'word']
+                    tjw = tajweed_words(key)
+                    if tjw:
+                        for k, t in enumerate(tjw): tj[str(w0 + k)] = t
                     words_all += [w['text_uthmani'] for w in spoken]
                     w1 = len(words_all) - 1
                     words_all.append('﴿' + str(v) + '﴾')  # oyat raqami (o'qilmaydi)
@@ -265,16 +300,24 @@ def main():
                     parts.append({"w": [w0, w1], "files": files} if files else {"w": [w0, w1]})
             e['ar'] = ' '.join(words_all)
             e['parts'] = parts
+            if tj: e['tj'] = tj
             e.pop('quran', None)
             out.append(e); continue
         ours_all = toks(e['ar'])
-        new_parts = []
+        new_parts, tj = [], {}
         for pi, p in enumerate(e['parts']):
             src = p.get('src'); w0, w1 = p['w']
             ours = ours_all[w0:w1 + 1]
             np = {"w": [w0, w1]}
             try:
                 if src and 'q' in src:
+                    # Qur'on so'zlariga tajvid ranglari (bizning so'z ↔ oyat so'zi)
+                    tjw = tajweed_words(src['q'])
+                    if tjw:
+                        qws = [w for w in verse_words(src['q']) if w.get('char_type_name') == 'word']
+                        _, qi = map_times(ours, [w.get('text_imlaei') or w['text_uthmani'] for w in qws], list(range(len(qws))), with_idx=True)
+                        for i, j in enumerate(qi):
+                            if j is not None: tj[str(w0 + i)] = tjw[j]
                     files = quran_part(ours, src['q'], f"d{e['id']}_{pi}")
                     if files: np['files'] = files
                 elif src and 'h' in src:
@@ -288,6 +331,7 @@ def main():
             if src and 'files' not in np: log(f'   → qism {pi} TTS bilan o‘qiladi')
             new_parts.append(np)
         e['parts'] = new_parts
+        if tj: e['tj'] = tj
         out.append(e)
     json.dump(out, open(os.path.join(ASSETS, 'duas.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
     have = sum(1 for e in out if any(p.get('files') for p in e['parts']))
