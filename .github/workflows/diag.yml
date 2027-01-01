@@ -1,0 +1,21 @@
+name: diag
+on: workflow_dispatch
+jobs:
+  t:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - run: pip install -q torch torchaudio --index-url https://download.pytorch.org/whl/cpu && pip install -q stable-ts
+      - run: |
+          python - <<'PY'
+          import stable_whisper
+          m = stable_whisper.load_model('medium', device='cpu')
+          A='duolar/src/main/assets/audio/'; S='duolar/data/src_audio/'
+          for f,lang in [(S+'v3232.mp3','ar'),(S+'v3232.mp3','uz'),(S+'v3148.mp3','ar'),(S+'v3637.mp3','ar'),
+                         (A+'d49_0.mp3','ar'),(A+'d10_0.mp3','ar'),(A+'d12_0.mp3','ar'),
+                         (A+'d34_0_alafasy.mp3','ar'),(A+'d34_0_husary.mp3','ar'),(A+'d34_0_minshawi.mp3','ar'),(A+'d34_0_abdulbasit.mp3','ar')]:
+              r = m.transcribe(f, language=lang, word_timestamps=True)
+              print('=====', f, lang, flush=True)
+              print(' '.join(f'{w.word.strip()}@{w.start:.2f}-{w.end:.2f}' for s in r.segments for w in s.words), flush=True)
+          PY
